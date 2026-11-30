@@ -38,6 +38,8 @@ Check: C-02, C-04, C-13 and C-14 and their tests.
 
 `TableQuery` is plain JSON: numbers, strings, booleans, arrays and objects. It says nothing about HTTP, URLs or a backend, and the table never evaluates it. Where a consumer evaluates it locally, its meaning is a semantics profile (`docs/guide/semantics.md`); the profile is not part of the JSON.
 
+The optional `./line` entry of `@dolusoft/query-protocol` reads filter text into structured query input using the consumer's list declaration. The consumer owns transport, storage, request mapping and evaluation ([ADR 0026](docs/decisions/0026-filter-line.md)).
+
 Why: the query is the API between the consumer and its backend, not only between the consumer and the table. It must survive a URL, a storage entry or a message unchanged.
 
 Check: the C-03 test that sends every emitted query through a JSON round trip; `pnpm api:check` for the type.
@@ -98,6 +100,8 @@ Check: review, backed by the playground manifest: `apps/playground/manifest.spec
 
 Why: every dependency lands in the consumer's bundle and is a supply-chain risk. TanStack is accepted for one reason (ADR 0001) and only where it is used.
 
+The `./line` entry has the same zero-dependency boundary. Its clock, time zone, locale and presets come from the caller through `TimeReader` ([ADR 0026](docs/decisions/0026-filter-line.md)).
+
 Check: `tests/repo/package-manifest.spec.ts` (each of the three packages: its allow-listed dependencies, TanStack at an exact version, only `dist` published, `vue` the only peer of the Vue package; the workspace root: private, no dependencies); `scripts/check-deps.mjs` allow-list in CI (`pnpm check:deps`); `pnpm knip`.
 
 ## P12 Rule, test, code and generated docs move together
@@ -121,6 +125,8 @@ Check: review; C-34 states that the table draws no popover and no tooltip, C-101
 protocol → core → vue → playground. A package imports only from the layers before it; inside core, a feature (`serverQueryFeature`, `filterInputFeature`) imports only `shared/` and the protocol, never another feature, and the row-change module imports only the protocol. The protocol's local evaluator depends on the protocol types, never the other way; the Vue binding depends on the evaluator, never the table. In the Vue package, `data-table/` may import the main part, `local/` and the evaluator, and neither of them imports it, so the binding still never depends on the table ([ADR 0021](docs/decisions/0021-data-table.md)). `cells/` may import only `vue` and, from the main part, the module that resolves the labels of the table a cell sits in; the main part, `local/` and `data-table/` never import it ([ADR 0022](docs/decisions/0022-cell-components.md)). The reference skin, `table.css` of the Vue package, is outside the layers: it imports nothing, and no module imports it ([ADR 0025](docs/decisions/0025-skin-subpath.md)).
 
 Why: a layer that imports upward cannot be used without the one above it, and two features that import each other are one feature.
+
+The protocol's `./line` entry can use protocol types and the column grammar. The default entry and `./local` have no import path to `./line` ([ADR 0026](docs/decisions/0026-filter-line.md)).
 
 Check: the oxlint layer rule `layers/boundaries` (`oxlint-plugins/layers.mjs`, tested in `tests/repo/layers.spec.ts`, extended to the row-change module with the implementation of ADR 0011, to `data-table/` with the implementation of ADR 0021, and to `cells/` with the implementation of ADR 0022) over imports, re-exports, dynamic imports, type imports and package sub-paths; `scripts/check-deps.mjs`; `scripts/check-entry-graph.mjs` over the built entries; `pnpm check:package` over the built scripts and declarations, which name no `.css` specifier (added with the implementation of ADR 0025).
 

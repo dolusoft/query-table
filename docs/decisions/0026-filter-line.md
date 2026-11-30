@@ -1,6 +1,6 @@
 # 0026 The filter line as a protocol subpath
 
-Status: Proposed. Code-owner review of this record precedes the amendments to P4, P11 and P14.
+Status: Accepted (2026-11-30). Zahid approved the decision on Enes's behalf after Enes was informed verbally. Amends P4, P11 and P14.
 
 ## Context
 
@@ -25,7 +25,7 @@ The inventory also found a consumer that has a smaller vocabulary. Backup Forens
 
 ## Principles
 
-After the code owner reviews this record, amend the following principles before implementation.
+The following amendments precede implementation.
 
 - **P4.** Describe the line as an optional text form that is read into structured query input. Transport, storage, request mapping and evaluation remain consumer concerns.
 - **P11.** State that `./line` uses the same zero-dependency protocol package, with time supplied through `TimeReader`.
@@ -37,4 +37,4 @@ A separate package would add a release to coordinate with each change in the col
 
 ## Scope
 
-This record proposes the boundary and the compatibility requirements. The principle amendments, implementation, release and `frontendx` adoption follow in their respective changes.
+This record defines the boundary and compatibility requirements. Implementation, release and `frontendx` adoption follow in their respective changes.
