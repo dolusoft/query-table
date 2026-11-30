@@ -1,3 +1,16 @@
+export type {
+  ColumnType,
+  FilterColumn,
+  FilterCondition,
+  FilterRule,
+  FilterValue,
+  NoValueCondition,
+  NoValueFilterRule,
+  RangeCondition,
+  RangeFilterRule,
+  ValueCondition,
+  ValueFilterRule
+} from '../protocol/types'
 export { formatLine, parseLine } from './line'
 export { quoteLineValue, tokenizeLine } from './terms'
 export type {
