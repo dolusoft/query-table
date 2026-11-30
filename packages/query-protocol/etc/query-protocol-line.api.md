@@ -4,16 +4,36 @@
 
 ```ts
 
+// Warning: (ae-forgotten-export) The symbol "columnTypes" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type ColumnType = (typeof columnTypes)[number];
+
+// @public
+export interface FilterColumn {
+    field: string;
+    filterDefaultCondition?: FilterCondition;
+    type?: ColumnType;
+}
+
+// Warning: (ae-forgotten-export) The symbol "filterConditions" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type FilterCondition = (typeof filterConditions)[number];
+
+// @public
+export type FilterRule = ValueFilterRule | RangeFilterRule | NoValueFilterRule;
+
+// @public
+export type FilterValue = string | number | boolean;
+
 // @public
 export function formatLine(query: LineQuery, list: LineList): string;
 
-// Warning: (ae-forgotten-export) The symbol "FilterColumn" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface LineColumn extends FilterColumn {
     // (undocumented)
     filterable?: boolean;
-    // Warning: (ae-forgotten-export) The symbol "FilterCondition" needs to be exported by the entry point index.d.ts
     filterConditions?: readonly FilterCondition[];
 }
 
@@ -51,8 +71,6 @@ export type LineProblemReason = 'bare-text' | 'unknown-key' | 'not-filterable' |
 
 // @public (undocumented)
 export interface LineQuery {
-    // Warning: (ae-forgotten-export) The symbol "FilterRule" needs to be exported by the entry point index.d.ts
-    //
     // (undocumented)
     filters: FilterRule[];
     // (undocumented)
@@ -106,6 +124,20 @@ export interface LineWallClock {
     year: number;
 }
 
+// Warning: (ae-forgotten-export) The symbol "noValueConditions" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type NoValueCondition = (typeof noValueConditions)[number];
+
+// @public
+export interface NoValueFilterRule {
+    // (undocumented)
+    condition: NoValueCondition;
+    field: string;
+    // (undocumented)
+    value?: undefined;
+}
+
 // @public (undocumented)
 export interface ParsedLine {
     // (undocumented)
@@ -121,6 +153,20 @@ export function parseLine(text: string, list: LineList): ParsedLine;
 
 // @public
 export function quoteLineValue(value: string): string;
+
+// Warning: (ae-forgotten-export) The symbol "rangeConditions" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type RangeCondition = (typeof rangeConditions)[number];
+
+// @public
+export interface RangeFilterRule {
+    // (undocumented)
+    condition: RangeCondition;
+    field: string;
+    value: FilterValue;
+    value2: FilterValue;
+}
 
 // @public
 export interface TimeReader {
@@ -142,6 +188,17 @@ export interface TimeReader {
 
 // @public
 export function tokenizeLine(text: string): LineTerm[];
+
+// @public
+export type ValueCondition = Exclude<FilterCondition, NoValueCondition | RangeCondition>;
+
+// @public
+export interface ValueFilterRule {
+    // (undocumented)
+    condition: ValueCondition;
+    field: string;
+    value: FilterValue;
+}
 
 // (No @packageDocumentation comment for this package)
 

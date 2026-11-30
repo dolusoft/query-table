@@ -10,7 +10,7 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ### Added
 
-- The opt-in `./line` entry in `@dolusoft/query-protocol` reads and writes filter lines against a list's declared keys, columns and time provider. It includes tokenization with source spans and value quoting for editors and commands. [Filter line guide](docs/guide/filter-line.md) · [ADR 0026](docs/decisions/0026-filter-line.md).
+- The opt-in `./line` entry in `@dolusoft/query-protocol` reads and writes filter lines against a list's declared keys, columns and time provider. It includes tokenization with source spans and value quoting for editors and commands. The entry also exports the filter types its own types use (`FilterColumn`, `FilterCondition`, `FilterRule` and their parts), so they can be named without importing the main entry. [Filter line guide](docs/guide/filter-line.md) · [ADR 0026](docs/decisions/0026-filter-line.md).
 
 ### Upgrade notes
 

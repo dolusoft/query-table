@@ -68,6 +68,17 @@ describe('tokenizeLine', () => {
     expect(open.unclosed).toBe(true)
   })
 
+  it('ends a quoted value at its closing quote; text right after it is a term of its own', () => {
+    const [quoted, rest] = tokenizeLine('message:"abc"def')
+    expect(quoted).toMatchObject({
+      key: 'message',
+      value: 'abc',
+      start: 0,
+      end: 13
+    })
+    expect(rest).toMatchObject({ raw: 'def', start: 13, end: 16 })
+  })
+
   it('keeps colons after the first in the value (IPv6, times)', () => {
     expect(tokenizeLine('srcip:fe80::1')[0]).toMatchObject({
       key: 'srcip',
