@@ -601,6 +601,299 @@
           "additionalProperties": false
         }
       ]
+    },
+    "LineCaseFile": {
+      "description": "A line case passes its text and list to parseLine, then compares the query and every problem, including its span.",
+      "type": "object",
+      "required": [
+        "kind",
+        "fixtureFormat",
+        "lists",
+        "cases"
+      ],
+      "properties": {
+        "kind": {
+          "const": "line"
+        },
+        "fixtureFormat": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "text",
+              "list",
+              "expect"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^L[0-9]{2,}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string"
+              },
+              "list": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expect": {
+                "type": "object",
+                "required": [
+                  "query",
+                  "problems"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "object",
+                    "required": [
+                      "sources",
+                      "time",
+                      "type",
+                      "filters"
+                    ],
+                    "properties": {
+                      "sources": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "notSources": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "startMs",
+                              "endMs"
+                            ],
+                            "properties": {
+                              "startMs": {
+                                "type": "integer"
+                              },
+                              "endMs": {
+                                "type": "integer"
+                              },
+                              "preset": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "type": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "filters": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "../../query.schema.json#/$defs/FilterRule"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "problems": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "reason",
+                        "term"
+                      ],
+                      "properties": {
+                        "reason": {
+                          "enum": [
+                            "bare-text",
+                            "unknown-key",
+                            "not-filterable",
+                            "bad-value",
+                            "missing-value",
+                            "unclosed-quote",
+                            "repeated"
+                          ]
+                        },
+                        "term": {
+                          "type": "object",
+                          "required": [
+                            "key",
+                            "value",
+                            "raw",
+                            "start",
+                            "end"
+                          ],
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "raw": {
+                              "type": "string"
+                            },
+                            "start": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "unclosed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "lists": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "reservedKeys",
+              "columns"
+            ],
+            "properties": {
+              "reservedKeys": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "source",
+                    "time",
+                    "type",
+                    "no",
+                    "has"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "enum": [
+                        "string",
+                        "number",
+                        "integer",
+                        "date",
+                        "datetime",
+                        "bool",
+                        "ip"
+                      ]
+                    },
+                    "filterable": {
+                      "type": "boolean"
+                    },
+                    "filterDefaultCondition": {
+                      "$ref": "../../query.schema.json#/$defs/FilterCondition"
+                    },
+                    "filterConditions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../../query.schema.json#/$defs/FilterCondition"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "time": {
+                "type": "object",
+                "required": [
+                  "nowMs",
+                  "offsetMinutes",
+                  "presets"
+                ],
+                "properties": {
+                  "nowMs": {
+                    "type": "integer"
+                  },
+                  "offsetMinutes": {
+                    "type": "integer",
+                    "minimum": -840,
+                    "maximum": 840
+                  },
+                  "presets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "alias",
+                        "durationMs"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "alias": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "durationMs": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

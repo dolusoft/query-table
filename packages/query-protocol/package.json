@@ -19,6 +19,10 @@
       "types": "./dist/types/local/index.d.ts",
       "default": "./dist/local.js"
     },
+    "./line": {
+      "types": "./dist/types/line/index.d.ts",
+      "default": "./dist/line.js"
+    },
     "./query.schema.json": "./dist/query.schema.json",
     "./conformance/*": "./dist/conformance/*"
   },

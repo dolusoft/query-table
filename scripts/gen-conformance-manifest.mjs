@@ -60,6 +60,15 @@ const data = readdirSync(join(suite, 'data'))
     sha256: sha256(join(suite, 'data', name))
   }))
 
+const lineFiles = readdirSync(suite)
+  .filter(name => /^line-[a-z0-9-]+\.json$/.test(name))
+  .sort()
+  .map(path => {
+    const caseFile = join(suite, path)
+    const { cases } = JSON.parse(readFileSync(caseFile, 'utf8'))
+    return { path, executions: cases.length, sha256: sha256(caseFile) }
+  })
+
 const manifest = {
   fixtureFormat: 1,
   suite: 'query-local-conformance',
@@ -70,7 +79,8 @@ const manifest = {
     sha256: sha256(join(pkg, 'query.schema.json'))
   },
   files,
-  data
+  data,
+  lineFiles
 }
 const text = `${JSON.stringify(manifest, null, 2)}\n`
 
@@ -107,7 +117,8 @@ if (process.argv.includes('--check')) {
 } else {
   writeFileSync(file, text)
   const runs = files.reduce((sum, entry) => sum + entry.executions, 0)
+  const lines = lineFiles.reduce((sum, entry) => sum + entry.executions, 0)
   console.log(
-    `[conformance] ${file}: revision ${String(revision)}, ${String(files.length)} files, ${String(runs)} runs`
+    `[conformance] ${file}: revision ${String(revision)}, ${String(runs)} evaluator runs and ${String(lines)} line cases`
   )
 }

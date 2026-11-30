@@ -14,7 +14,8 @@ export default defineConfig({
         'query-protocol': resolve(import.meta.dirname, 'src/index.ts'),
         // The local evaluator: its own entry, never reached from the
         // default one (C-75).
-        local: resolve(import.meta.dirname, 'src/local/index.ts')
+        local: resolve(import.meta.dirname, 'src/local/index.ts'),
+        line: resolve(import.meta.dirname, 'src/line/index.ts')
       },
       formats: ['es']
     }

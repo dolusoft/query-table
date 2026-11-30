@@ -8,6 +8,14 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+### Added
+
+- The opt-in `./line` entry in `@dolusoft/query-protocol` reads and writes filter lines against a list's declared keys, columns and time provider. It includes tokenization with source spans and value quoting for editors and commands. [Filter line guide](docs/guide/filter-line.md) · [ADR 0026](docs/decisions/0026-filter-line.md).
+
+### Upgrade notes
+
+- Additive: no change is needed to upgrade.
+
 ## [3.24.1] - 2026-11-27
 
 A fix for number and integer filter inputs, which read notations other than decimal and could send a value other than the one typed.

@@ -49,7 +49,13 @@ const packages = [
     name: '@dolusoft/query-protocol',
     dependencies: {},
     peers: {},
-    subpaths: ['.', './local', './query.schema.json', './conformance/*']
+    subpaths: [
+      '.',
+      './local',
+      './line',
+      './query.schema.json',
+      './conformance/*'
+    ]
   },
   {
     dir: 'query-table-core',

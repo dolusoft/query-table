@@ -319,6 +319,8 @@ query.schema.json                beside conformance/, as in the package
 
 **A runner** refuses, and counts as a failure, a `fixtureFormat` it does not know, a file that does not fit its schema, a hash or a count that does not match the manifest, a repeated id and a broken reference; it then runs every run of every active case. `revision` is raised on every change of meaning: a case added or withdrawn, a data or format change. Allowlists and reports name runs by their id.
 
+Revision 3 adds a `lineFiles` manifest field for [filter line](filter-line.md) conformance. Each entry pins the hash and count of a `line-*.json` file (`kind: "line"` in `schema/case-file.schema.json#/$defs/LineCaseFile`). A case supplies the text and names one of the file's list declarations. A list may supply a fixed clock, offset and preset catalogue. The case compares the parsed query and diagnostics, including their spans. The existing evaluator profiles and their case files retain their meaning.
+
 ## Implementing in .NET
 
 The profile is written so that a .NET evaluator can follow it line by line, including in containers that run with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true`, where culture-aware operations do not behave as they do with ICU. Do not call `Normalize()`: the profile never normalizes.
