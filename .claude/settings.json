@@ -4,8 +4,7 @@
   },
   "enabledPlugins": {
     "dolusoft-core@dolusoft": true,
-    "superpowers@claude-plugins-official": true,
-    "browser-core@dolusoft": true
+    "superpowers@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "dolusoft": {
