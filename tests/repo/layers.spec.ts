@@ -249,6 +249,66 @@ export { dispose } from './shared'`
   )
 })
 
+describe('ADR 0026 filter line layers', () => {
+  tester.run(
+    'reaches only the protocol column grammar, types and itself',
+    layers.rules.boundaries,
+    {
+      valid: [
+        ok(
+          `${protocol}/line/x.ts`,
+          `import type { FilterRule } from '../protocol/types'
+import { parseFilterInput } from '../grammar/parse-filter-input'
+export { tokenizeLine } from './terms'`
+        )
+      ],
+      invalid: [
+        bad(
+          `${protocol}/line/x.ts`,
+          `import { applyQuery } from '../local'`,
+          'the filter line may not import'
+        ),
+        bad(
+          `${protocol}/line/x.ts`,
+          `import { parseFilterInput } from '../index'`,
+          'the filter line may not import'
+        ),
+        bad(`${protocol}/line/x.ts`, `import dayjs from 'dayjs'`, 1)
+      ]
+    }
+  )
+
+  tester.run(
+    'keeps the line out of the other library entries',
+    layers.rules.boundaries,
+    {
+      valid: [],
+      invalid: [
+        bad(
+          `${protocol}/index.ts`,
+          `export * from './line'`,
+          'the filter line is reached only through its own entry'
+        ),
+        bad(
+          `${protocol}/local/x.ts`,
+          `void import('../line/index')`,
+          'the filter line is reached only through its own entry'
+        ),
+        bad(
+          `${core}/x.ts`,
+          `import { parseLine } from '@dolusoft/query-protocol/line'`,
+          1
+        ),
+        bad(
+          `${vue}/local/x.ts`,
+          `import { parseLine } from '@dolusoft/query-protocol/line'`,
+          1
+        )
+      ]
+    }
+  )
+})
+
 // C-75: the local evaluator is a separate part of the protocol and of the
 // Vue package. It reaches only the protocol's types, constants and query
 // helpers, and nothing outside it reaches it except through its own entry.

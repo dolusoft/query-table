@@ -222,7 +222,7 @@ export const rulesFromDraft = (
  * The digits stay those of `String`, so the text reads back as the same
  * number.
  */
-const textOf = (value: unknown): string => {
+export const textOf = (value: unknown): string => {
   const [mantissa, exponent] = String(value).split('e')
   if (typeof value !== 'number' || exponent === undefined) {
     return String(value)

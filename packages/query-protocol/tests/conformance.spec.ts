@@ -5,14 +5,21 @@ import { join, posix } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
 
+import {
+  parseLine,
+  type LineList,
+  type LineProblem,
+  type LineQuery
+} from '../src/line'
 import type { Dataset, LocalQueryError, SemanticsProfile } from '../src/local'
 import { applyQuery, defineDataset } from '../src/local'
 import { columnTypes, filterConditions } from '../src/protocol/constants'
 import type { Query } from '../src/protocol/types'
+import { fixedZone } from './line/time-reader'
 
 // The runner of the conformance suite (C-79). It reads the manifest, checks
 // it and every case file against the published schemas, checks every hash
-// and count, and runs every active run with applyQuery.
+// and count, and runs each case with applyQuery or parseLine.
 
 type Row = Record<string, unknown>
 interface Data {
@@ -41,6 +48,25 @@ interface CaseFile {
   fixtureFormat: number
   cases: Case[]
 }
+type ConformanceLineList = Omit<LineList, 'timeReader'> & {
+  time?: {
+    nowMs: number
+    offsetMinutes: number
+    presets: { id: string; alias: string; durationMs: number }[]
+  }
+}
+interface LineCaseFile {
+  kind: 'line'
+  fixtureFormat: number
+  lists: Record<string, ConformanceLineList>
+  cases: {
+    id: string
+    title: string
+    text: string
+    list: string
+    expect: { query: LineQuery; problems: LineProblem[] }
+  }[]
+}
 interface Hashed {
   path: string
   sha256: string
@@ -53,10 +79,12 @@ interface Manifest {
   querySchema: Hashed
   files: (Hashed & { active: number; withdrawn: number; executions: number })[]
   data: Hashed[]
+  lineFiles?: (Hashed & { executions: number })[]
 }
 interface Suite {
   manifest: Manifest
   files: { path: string; doc: CaseFile }[]
+  lineFiles: { path: string; doc: LineCaseFile }[]
   /** The data of a run: a reference relative to its case file, or inline. */
   data: (file: string, ref: DataRef) => Data
 }
@@ -72,6 +100,7 @@ const sha256 = (bytes: Buffer): string =>
 const parse = <T>(bytes: Buffer): T => JSON.parse(bytes.toString('utf8')) as T
 
 const ajv = new Ajv2020({ allErrors: true })
+ajv.addSchema(parse<object>(readSuite('../query.schema.json')))
 const caseFileSchema = parse<{ $id: string }>(
   readSuite('schema/case-file.schema.json')
 )
@@ -81,6 +110,9 @@ const validateManifest = ajv.compile<Manifest>(
 )
 const validateCaseFile = ajv.getSchema<CaseFile>(caseFileSchema.$id)!
 const validateData = ajv.getSchema<Data>(`${caseFileSchema.$id}#/$defs/Data`)!
+const validateLineCaseFile = ajv.getSchema<LineCaseFile>(
+  `${caseFileSchema.$id}#/$defs/LineCaseFile`
+)!
 
 // The schemas have no async keywords, so a validation result is a boolean.
 const check = (valid: unknown, errors: unknown, what: string): void => {
@@ -154,6 +186,25 @@ const loadSuite = (read: Read): Suite => {
     }
     return { path: entry.path, doc }
   })
+  const lineFiles = (manifest.lineFiles ?? []).map(entry => {
+    const bytes = read(entry.path)
+    checkHash(bytes, entry)
+    const doc = parse<LineCaseFile>(bytes)
+    checkFormat(doc.fixtureFormat, entry.path)
+    check(validateLineCaseFile(doc), validateLineCaseFile.errors, entry.path)
+    if (doc.cases.length !== entry.executions) {
+      throw new Error(`${entry.path}: the counts do not match the manifest`)
+    }
+    for (const kase of doc.cases) {
+      unique(kase.id, entry.path)
+      if (!Object.hasOwn(doc.lists, kase.list)) {
+        throw new Error(
+          `${entry.path}: unknown list ${kase.list} in ${kase.id}`
+        )
+      }
+    }
+    return { path: entry.path, doc }
+  })
   const dataOf = (file: string, ref: DataRef): Data => {
     if ('inline' in ref) {
       return structuredClone(ref.inline)
@@ -176,7 +227,7 @@ const loadSuite = (read: Read): Suite => {
       }
     }
   }
-  return { manifest, files, data: dataOf }
+  return { manifest, files, lineFiles, data: dataOf }
 }
 
 /** The key of a row, read by the dotted path of `dataset.key`. */
@@ -193,6 +244,39 @@ const keyOf = (row: Row, key: string): unknown =>
 
 const suite = loadSuite(readSuite)
 const runIds = new Set<string>()
+
+for (const { path, doc } of suite.lineFiles) {
+  describe(path, () => {
+    for (const kase of doc.cases) {
+      it(`${kase.id} ${kase.title}`, () => {
+        const { time, ...list } = doc.lists[kase.list]
+        const timeReader = time && {
+          ...fixedZone(time.offsetMinutes),
+          now: () => time.nowMs,
+          resolvePreset: (name: string, nowMs: number) => {
+            const preset = time.presets.find(
+              item => item.id === name || item.alias === name
+            )
+            return preset
+              ? {
+                  preset: preset.id,
+                  startMs: nowMs - preset.durationMs,
+                  endMs: nowMs
+                }
+              : null
+          },
+          formatPreset: (id: string) =>
+            time.presets.find(item => item.id === id)?.alias ?? id
+        }
+        const { query, problems } = parseLine(kase.text, {
+          ...list,
+          timeReader
+        })
+        expect({ query, problems }).toStrictEqual(kase.expect)
+      })
+    }
+  })
+}
 
 for (const { path, doc } of suite.files) {
   describe(path, () => {
@@ -421,7 +505,7 @@ describe('C-79 The conformance suite ships [own]', () => {
       ])
     )
     const m = parse<Manifest>(readSuite('manifest.json'))
-    for (const entry of [...m.files, ...m.data]) {
+    for (const entry of [...m.files, ...m.data, ...(m.lineFiles ?? [])]) {
       const replaced = bytes.get(entry.path)
       if (replaced) {
         entry.sha256 = sha256(replaced)
@@ -438,7 +522,7 @@ describe('C-79 The conformance suite ships [own]', () => {
     expect(validateManifest(manifest)).toBe(true)
     expect(manifest.fixtureFormat).toBe(1)
     expect(manifest.suite).toBe('query-local-conformance')
-    expect(manifest.revision).toBe(2)
+    expect(manifest.revision).toBe(3)
     expect(manifest.profiles).toEqual(['tr-1', 'tr-2'])
     expect(manifest.files.length).toBeGreaterThan(0)
     for (const { doc } of suite.files) {
@@ -448,7 +532,11 @@ describe('C-79 The conformance suite ships [own]', () => {
 
   it('hashes the bytes of every file, the data and the query schema', () => {
     const { manifest } = suite
-    for (const entry of [...manifest.files, ...manifest.data]) {
+    for (const entry of [
+      ...manifest.files,
+      ...manifest.data,
+      ...(manifest.lineFiles ?? [])
+    ]) {
       expect(sha256(readSuite(entry.path)), entry.path).toBe(entry.sha256)
     }
     expect(manifest.querySchema.path).toBe('../query.schema.json')
@@ -480,6 +568,14 @@ describe('C-79 The conformance suite ships [own]', () => {
     expect(suite.manifest.data.map(entry => entry.path).sort()).toEqual(
       onDiskData
     )
+    const onDiskLine = readdirSync(suiteDir)
+      .filter(name => /^line-.*\.json$/.test(name))
+      .sort()
+    expect(onDiskLine.length).toBeGreaterThan(0)
+    expect(suite.manifest.lineFiles?.map(entry => entry.path).sort()).toEqual(
+      onDiskLine
+    )
+    expect(suite.lineFiles.map(file => file.path).sort()).toEqual(onDiskLine)
   })
 
   it('refuses an unknown fixtureFormat', () => {
@@ -495,6 +591,19 @@ describe('C-79 The conformance suite ships [own]', () => {
         })
       )
     ).toThrow('manifest.json: unknown fixtureFormat 2')
+  })
+
+  it('checks line cases against the schema and resolves their list names', () => {
+    const path = 'line-grammar.json'
+    const invalid = parse<LineCaseFile>(readSuite(path))
+    invalid.cases[0].list = 'missing'
+    expect(() => loadSuite(patched({ [path]: invalid }))).toThrow(
+      'line-grammar.json: unknown list missing in L01'
+    )
+    invalid.cases[0].list = ''
+    expect(() => loadSuite(patched({ [path]: invalid }))).toThrow(
+      'line-grammar.json does not fit its schema'
+    )
   })
 
   it('refuses a broken reference, also to data the manifest does not hash', () => {

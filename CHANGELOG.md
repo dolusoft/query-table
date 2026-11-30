@@ -8,6 +8,18 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+## [3.25.0] - 2026-11-30
+
+An opt-in entry for filter lines in the protocol package.
+
+### Added
+
+- The opt-in `./line` entry in `@dolusoft/query-protocol` reads and writes filter lines against a list's declared keys, columns and time provider. It includes tokenization with source spans and value quoting for editors and commands. The entry also exports the filter types its own types use (`FilterColumn`, `FilterCondition`, `FilterRule` and their parts), so they can be named without importing the main entry. [Filter line guide](docs/guide/filter-line.md) · [ADR 0026](docs/decisions/0026-filter-line.md).
+
+### Upgrade notes
+
+- Additive: no change is needed to upgrade.
+
 ## [3.24.1] - 2026-11-27
 
 A fix for number and integer filter inputs, which read notations other than decimal and could send a value other than the one typed.
@@ -523,7 +535,8 @@ The implementation moves to TanStack Table v9 and is split into three packages, 
 - Install: the three packages are GitHub Release tarballs; map `@dolusoft/query-protocol` and `@dolusoft/query-table-core` to their tarballs with `overrides` (from 3.0.1 they are on npm).
 - The full guide is [docs/guide/migration-v3.md](docs/guide/migration-v3.md).
 
-[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.24.1...HEAD
+[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.25.0...HEAD
+[3.25.0]: https://github.com/dolusoft/query-table/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/dolusoft/query-table/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/dolusoft/query-table/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/dolusoft/query-table/compare/v3.22.0...v3.23.0

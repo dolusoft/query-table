@@ -31,6 +31,7 @@ const buildApp = async name => {
 const names = [
   'protocol',
   'protocol-local',
+  'protocol-line',
   'server-query',
   'filter-input',
   'row-changes',

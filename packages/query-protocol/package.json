@@ -1,6 +1,6 @@
 {
   "name": "@dolusoft/query-protocol",
-  "version": "3.24.1",
+  "version": "3.25.0",
   "description": "The query a server-side table emits and a backend answers: types, rules and the filter grammar. No dependencies.",
   "private": false,
   "type": "module",
@@ -18,6 +18,10 @@
     "./local": {
       "types": "./dist/types/local/index.d.ts",
       "default": "./dist/local.js"
+    },
+    "./line": {
+      "types": "./dist/types/line/index.d.ts",
+      "default": "./dist/line.js"
     },
     "./query.schema.json": "./dist/query.schema.json",
     "./conformance/*": "./dist/conformance/*"

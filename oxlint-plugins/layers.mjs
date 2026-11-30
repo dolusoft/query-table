@@ -8,7 +8,8 @@
 //
 //   protocol  packages/query-protocol/src          imports nothing outside itself
 //     local/                                       itself and protocol/{types,constants,query} only (C-75)
-//     the rest                                     never local/
+//     line/                                        itself, protocol/types and grammar/ (ADR 0026)
+//     the rest                                     never local/ or line/
 //   core      packages/query-table-core/src        the protocol and @tanstack/table-core only
 //     shared/                                      shared/ only (and the two packages)
 //     features/<a>/                                features/<a>/ and shared/, never features/<b>/
@@ -79,6 +80,7 @@ const localParts = new Set(['query-protocol', 'vue'])
 
 /** The protocol modules the local evaluator may import (C-75). */
 const protocolBasics = /^protocol\/(types|constants|query)(\.[jt]s)?$/
+const lineBasics = /^(grammar\/|protocol\/types(\.[jt]s)?$)/
 
 const localFence =
   'the local evaluator is reached only through its own entry (C-75)'
@@ -103,6 +105,9 @@ export const layerOf = file => {
   }
   if (pkg === 'vue' && /^cells(\/|$)/.test(rest)) {
     return { pkg, rest, part: 'cells' }
+  }
+  if (pkg === 'query-protocol' && /^line(\/|$)/.test(rest)) {
+    return { pkg, rest, part: 'line' }
   }
   if (localParts.has(pkg)) {
     return { pkg, rest, part: /^local(\/|$)/.test(rest) ? 'local' : 'main' }
@@ -152,6 +157,15 @@ export const violation = (file, specifier) => {
   const target = layerOf(resolve(dirname(file), specifier))
   if (!target || target.pkg !== from.pkg) {
     return `"${specifier}" leaves packages/${from.pkg}/src: import another package by its name`
+  }
+  if (from.part === 'line') {
+    if (target.part === 'line' || lineBasics.test(target.rest)) {
+      return null
+    }
+    return `the filter line may not import "${specifier}": it reaches only protocol/types, grammar/ and itself (ADR 0026)`
+  }
+  if (target.part === 'line') {
+    return `the ${from.part} part may not import "${specifier}": the filter line is reached only through its own entry (ADR 0026)`
   }
   if (target.part === 'cells' && from.part !== 'cells') {
     return `the ${from.part} part may not import "${specifier}": the cell components are reached only through their own entry (ADR 0022)`
