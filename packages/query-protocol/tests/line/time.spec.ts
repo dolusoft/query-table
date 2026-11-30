@@ -136,4 +136,44 @@ describe('EC-35 caller time', () => {
         ?.reason
     ).toBe('bad-value')
   })
+
+  it('validates Gregorian leap years before calling the zone adapter', () => {
+    const convert = vi.fn(wallClockToUtc)
+    const gregorian = {
+      ...list,
+      timeReader: { ...timeReader, wallClockToUtc: convert }
+    }
+    const result = parseLine('time:1900-02-29 time:2000-02-29', gregorian)
+    expect(result.problems.map(problem => problem.reason)).toEqual([
+      'bad-value'
+    ])
+    expect(result.query.time?.startMs).toBe(
+      wallClockToUtc({ year: 2000, month: 2, day: 29 })
+    )
+    expect(convert).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    [-Infinity, 1000],
+    [0, Infinity],
+    [1000, 0]
+  ])('rejects an invalid preset window from %s to %s', (startMs, endMs) => {
+    const reader = {
+      ...timeReader,
+      resolvePreset: () => ({ preset: 'today', startMs, endMs })
+    }
+    const result = parseLine('time:today', { ...list, timeReader: reader })
+    expect(result.problems.map(problem => problem.reason)).toEqual([
+      'bad-value'
+    ])
+    expect(result.query.time).toBeNull()
+  })
+
+  it('accepts a to-date preset at the first instant of its period', () => {
+    const preset = { preset: 'today', startMs: 1000, endMs: 1000 }
+    const reader = { ...timeReader, resolvePreset: () => preset }
+    const result = parseLine('time:today', { ...list, timeReader: reader })
+    expect(result.problems).toEqual([])
+    expect(result.query.time).toEqual(preset)
+  })
 })

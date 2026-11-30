@@ -490,4 +490,67 @@ describe('formatLine', () => {
     ])
     expect(formatLine(parsed.query, cidrList)).toBe('ip:2001:db8::/126')
   })
+
+  it('reports a comparison operand that gives no single rule', () => {
+    const result = parse('dstport:>=80,443 dstport:>=abc dstport:<=443')
+    expect(result.problems.map(problem => problem.reason)).toEqual([
+      'bad-value',
+      'bad-value'
+    ])
+    expect(result.query.filters).toEqual([
+      { field: 'dstport', condition: 'LessThanOrEqual', value: 443 }
+    ])
+  })
+
+  it('does not write structured-only conditions when the list lacks their operators', () => {
+    const narrow: LineList = {
+      reservedKeys: [],
+      columns: [
+        { field: 'ip', type: 'ip' },
+        { field: 'port', type: 'integer' }
+      ]
+    }
+    const filters: FilterRule[] = [
+      {
+        field: 'ip',
+        condition: 'Between',
+        value: '10.0.0.3',
+        value2: '10.0.0.5'
+      },
+      { field: 'port', condition: 'IsNull' },
+      { field: 'port', condition: 'GreaterThan', value: 80 },
+      { field: 'port', condition: 'Between', value: 80, value2: 443 }
+    ]
+    expect(
+      formatLine({ sources: [], time: null, type: null, filters }, narrow)
+    ).toBe('')
+  })
+
+  it('uses dots for date bounds and leaves a single hyphenated date atomic', () => {
+    const dates: LineList = {
+      reservedKeys: [],
+      columns: [{ field: 'date', type: 'date', filterConditions: ['Between'] }]
+    }
+    const text = 'date:2026-10-28 date:2026-10-28..2026-10-29'
+    const result = parseLine(text, dates)
+    expect(result.problems).toEqual([])
+    expect(result.query.filters).toEqual([
+      { field: 'date', condition: 'Equal', value: '2026-10-28' },
+      {
+        field: 'date',
+        condition: 'Between',
+        value: '2026-10-28',
+        value2: '2026-10-29'
+      }
+    ])
+    expect(formatLine(result.query, dates)).toBe(text)
+  })
+
+  it('diagnoses a source term with only list separators', () => {
+    const result = parse('source:,,, source:edge')
+    expect(result.problems.map(problem => problem.reason)).toEqual([
+      'bad-value'
+    ])
+    expect(result.query.sources).toEqual(['edge'])
+  })
 })
