@@ -1,0 +1,545 @@
+{
+  "kind": "line",
+  "fixtureFormat": 1,
+  "lists": {
+    "events": {
+      "reservedKeys": [
+        "source",
+        "type",
+        "no",
+        "has"
+      ],
+      "columns": [
+        {
+          "field": "Status",
+          "type": "string",
+          "filterDefaultCondition": "Equal"
+        },
+        {
+          "field": "Port",
+          "type": "integer",
+          "filterConditions": [
+            "GreaterThanOrEqual",
+            "Between"
+          ]
+        },
+        {
+          "field": "Source",
+          "type": "string"
+        },
+        {
+          "field": "User",
+          "filterable": false
+        },
+        {
+          "field": "ip",
+          "type": "ip",
+          "filterConditions": [
+            "Between"
+          ]
+        }
+      ]
+    },
+    "source-column": {
+      "reservedKeys": [],
+      "columns": [
+        {
+          "field": "Source",
+          "filterDefaultCondition": "Equal"
+        }
+      ]
+    },
+    "no-capabilities": {
+      "reservedKeys": [],
+      "columns": []
+    },
+    "source-and-time": {
+      "reservedKeys": [
+        "source",
+        "time"
+      ],
+      "columns": [],
+      "time": {
+        "nowMs": 172800000,
+        "offsetMinutes": 180,
+        "presets": [
+          {
+            "id": "last1hour",
+            "alias": "1h",
+            "durationMs": 3600000
+          },
+          {
+            "id": "last24hours",
+            "alias": "24h",
+            "durationMs": 86400000
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "title": "EC-28 mixed-case text stays as typed in mixed inclusion and exclusion rules",
+      "text": "STATUS:Open,!closed",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "Open"
+            },
+            {
+              "field": "Status",
+              "condition": "NotEqual",
+              "value": "closed"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L02",
+      "title": "EC-28 numeric lists reject mixed inclusion and exclusion",
+      "text": "port:80,!443",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "port",
+              "value": "80,!443",
+              "raw": "port:80,!443",
+              "start": 0,
+              "end": 12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L03",
+      "title": "EC-28 an all-negative numeric list emits one negative rule per member",
+      "text": "port:!80,!443",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Port",
+              "condition": "NotEqual",
+              "value": 80
+            },
+            {
+              "field": "Port",
+              "condition": "NotEqual",
+              "value": 443
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L04",
+      "title": "EC-29 a declared reserved key wins over a like-named column",
+      "text": "SOURCE:Edge-1 no:source has:user",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [
+            "Edge-1"
+          ],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "not-filterable",
+            "term": {
+              "key": "no",
+              "value": "source",
+              "raw": "no:source",
+              "start": 14,
+              "end": 23
+            }
+          },
+          {
+            "reason": "not-filterable",
+            "term": {
+              "key": "has",
+              "value": "user",
+              "raw": "has:user",
+              "start": 24,
+              "end": 32
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L05",
+      "title": "EC-29 an undeclared reserved name may be a declared column",
+      "text": "SOURCE:Edge-1 type:telemetry",
+      "list": "source-column",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Source",
+              "condition": "Equal",
+              "value": "Edge-1"
+            }
+          ]
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "type",
+              "value": "telemetry",
+              "raw": "type:telemetry",
+              "start": 14,
+              "end": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L06",
+      "title": "EC-29 a name absent from both declarations is unknown",
+      "text": "source:Edge-1",
+      "list": "no-capabilities",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "source",
+              "value": "Edge-1",
+              "raw": "source:Edge-1",
+              "start": 0,
+              "end": 13
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L07",
+      "title": "sources preserve the first spelling within each inclusion or exclusion set",
+      "text": "source:A,a,B source:!A,C,c",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [
+            "A",
+            "B"
+          ],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "notSources": [
+            "A",
+            "C"
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L08",
+      "title": "quotes preserve escaped quote and backslash, with ordered diagnostic spans",
+      "text": "Status:\"disk \\\"full\\\" C:\\\\Logs\" bare type:log type:audit status:\"open",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": "audit",
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "disk \"full\" C:\\Logs"
+            }
+          ]
+        },
+        "problems": [
+          {
+            "reason": "bare-text",
+            "term": {
+              "key": "",
+              "value": "bare",
+              "raw": "bare",
+              "start": 32,
+              "end": 36
+            }
+          },
+          {
+            "reason": "repeated",
+            "term": {
+              "key": "type",
+              "value": "audit",
+              "raw": "type:audit",
+              "start": 46,
+              "end": 56
+            }
+          },
+          {
+            "reason": "unclosed-quote",
+            "term": {
+              "key": "status",
+              "value": "open",
+              "raw": "status:\"open",
+              "start": 57,
+              "end": 69,
+              "unclosed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L09",
+      "title": "explicit and dashed numeric bounds and IPv6 CIDR keep protocol types",
+      "text": "port:>=1024 port:-5-10 ip:2001:db8::/126",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Port",
+              "condition": "GreaterThanOrEqual",
+              "value": 1024
+            },
+            {
+              "field": "Port",
+              "condition": "Between",
+              "value": -5,
+              "value2": 10
+            },
+            {
+              "field": "ip",
+              "condition": "Between",
+              "value": "2001:db8::",
+              "value2": "2001:db8::3"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L10",
+      "title": "IPv4 wildcard in an IP column is invalid, and an IPv4 CIDR gives bounds",
+      "text": "ip:10.0.0.* ip:10.0.0.0/24",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "ip",
+              "condition": "Between",
+              "value": "10.0.0.0",
+              "value2": "10.0.0.255"
+            }
+          ]
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "ip",
+              "value": "10.0.0.*",
+              "raw": "ip:10.0.0.*",
+              "start": 0,
+              "end": 11
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L11",
+      "title": "null checks use the spelling in the column declaration",
+      "text": "no:status has:PORT",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "IsNull"
+            },
+            {
+              "field": "Port",
+              "condition": "IsNotNull"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L12",
+      "title": "EC-35 a caller clock supplies the final preset window",
+      "text": "source:edge time:1h time:24H time:missing",
+      "list": "source-and-time",
+      "expect": {
+        "query": {
+          "sources": [
+            "edge"
+          ],
+          "time": {
+            "preset": "last24hours",
+            "startMs": 86400000,
+            "endMs": 172800000
+          },
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "repeated",
+            "term": {
+              "key": "time",
+              "value": "24H",
+              "raw": "time:24H",
+              "start": 20,
+              "end": 28
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "time",
+              "value": "missing",
+              "raw": "time:missing",
+              "start": 29,
+              "end": 41
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L13",
+      "title": "EC-35 the supplied zone determines the UTC bounds of a wall-clock range",
+      "text": "time:2026-10-28T08:00..2026-10-28T12:00",
+      "list": "source-and-time",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": {
+            "startMs": 1793163600000,
+            "endMs": 1793178000000
+          },
+          "type": null,
+          "filters": []
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L14",
+      "title": "EC-35 a calendar month uses its exclusive first instant of the next month",
+      "text": "time:2026-10",
+      "list": "source-and-time",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": {
+            "startMs": 1790802000000,
+            "endMs": 1793480400000
+          },
+          "type": null,
+          "filters": []
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L15",
+      "title": "EC-35 invalid dates and empty or reversed ranges are diagnosed",
+      "text": "time:2026-02-30 time:2026-10-28T12:00..2026-10-28T08:00 time:",
+      "list": "source-and-time",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "time",
+              "value": "2026-02-30",
+              "raw": "time:2026-02-30",
+              "start": 0,
+              "end": 15
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "time",
+              "value": "2026-10-28T12:00..2026-10-28T08:00",
+              "raw": "time:2026-10-28T12:00..2026-10-28T08:00",
+              "start": 16,
+              "end": 55
+            }
+          },
+          {
+            "reason": "missing-value",
+            "term": {
+              "key": "time",
+              "value": "",
+              "raw": "time:",
+              "start": 56,
+              "end": 61
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

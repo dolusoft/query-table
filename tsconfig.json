@@ -20,6 +20,9 @@
       "@dolusoft/query-protocol/local": [
         "./packages/query-protocol/src/local/index.ts"
       ],
+      "@dolusoft/query-protocol/line": [
+        "./packages/query-protocol/src/line/index.ts"
+      ],
       "@dolusoft/query-protocol/query.schema.json": [
         "./packages/query-protocol/query.schema.json"
       ],

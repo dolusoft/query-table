@@ -115,6 +115,33 @@
         },
         "additionalProperties": false
       }
+    },
+    "lineFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "executions",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^line-[a-z0-9-]+\\.json$"
+          },
+          "executions": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Filter-line case files and their hashes (ADR 0026)."
     }
   },
   "additionalProperties": false
