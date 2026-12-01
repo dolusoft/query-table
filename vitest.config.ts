@@ -265,7 +265,11 @@ export default defineConfig(({ mode }) => {
               'docs/guide/**/*.spec.ts'
             ],
             exclude: ['tests/contract/browser/**', 'tests/scenarios/**'],
-            css: false
+            css: false,
+            // `pnpm bench` runs the benchmarks of the packages only: the
+            // default glob also finds the copies `pnpm equivalence` leaves
+            // under .equivalence/, which have no dist/ and fail to load.
+            benchmark: { include: ['packages/*/bench/**/*.bench.ts'] }
           }
         },
         // tests/scenarios: long user flows across rules (no contract
