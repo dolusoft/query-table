@@ -22,6 +22,11 @@ describe('tr-1 tables', () => {
     expect(composePairs.size).toBe(11)
   })
 
+  it('has every mark in U+0306-U+0327, the only marks compose looks up', () => {
+    const marks = [...composePairs.keys()].map(key => key % 0x10000)
+    expect(marks.filter(mark => mark < 0x306 || mark > 0x327)).toEqual([])
+  })
+
   it('folds I and the six Turkish uppercase letters outside ASCII', () => {
     expect(sortFold.size).toBe(7)
   })
@@ -278,6 +283,54 @@ describe('tr-1 text', () => {
         primary: 'istanbul',
         tertiary: '\u0130STANBUL'
       })
+    })
+  })
+
+  // The folds and weights of the units below U+0180 are read from tables
+  // built at load; the others go through the definitions. Both must give
+  // what the profile tables say, on all 65536 units.
+  describe('every code unit', () => {
+    const units = Array.from({ length: 0x10000 }, (_, u) => u)
+    const sortFoldOf = (u: number) =>
+      sortFold.get(u) ?? (u >= 0x41 && u <= 0x5a ? u + 0x20 : u)
+    const matchFoldOf = (u: number) => {
+      const folded = sortFoldOf(u)
+      return folded === 0x131 ? 0x69 : folded
+    }
+    // Class and order inside the class of a folded unit (Text order).
+    const weightOf = (folded: number): [number, number] => {
+      const letter = letterOrder.indexOf(String.fromCharCode(folded))
+      if (letter >= 0) {
+        return [2, letter]
+      }
+      if (folded >= 0x30 && folded <= 0x39) {
+        return [1, folded]
+      }
+      return [folded < 0x80 ? 0 : 3, folded]
+    }
+
+    it('folds each unit as the tables say', () => {
+      const wrong = units.filter(u => {
+        const text = String.fromCharCode(u)
+        return (
+          sortFoldText(text) !== String.fromCharCode(sortFoldOf(u)) ||
+          matchFoldText(text) !== String.fromCharCode(matchFoldOf(u))
+        )
+      })
+      expect(wrong).toEqual([])
+    })
+
+    it('orders the units by class, order inside the class, then code unit', () => {
+      const expected = units.slice().sort((a, b) => {
+        const [classA, orderA] = weightOf(sortFoldOf(a))
+        const [classB, orderB] = weightOf(sortFoldOf(b))
+        return classA - classB || orderA - orderB || a - b
+      })
+      const actual = units
+        .map(u => ({ u, key: sortKey(String.fromCharCode(u)) }))
+        .sort((a, b) => compareSortKeys(a.key, b.key))
+        .map(item => item.u)
+      expect(actual).toEqual(expected)
     })
   })
 

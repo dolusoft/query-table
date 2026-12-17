@@ -40,13 +40,13 @@ interface Read<T> {
 /**
  * Reads a dotted path the way the table reads a cell (C-30): each step is a
  * case-sensitive property read, inherited properties included; a null or
- * missing step ends in null. A row that is not an object has no fields.
+ * missing step ends in null. A row that is not an object has no fields. The
+ * steps are the field name split at its dots, once per field.
  */
-const readPath = (row: unknown, name: string): unknown => {
+const readPath = (row: unknown, steps: readonly string[]): unknown => {
   if (typeof row !== 'object' || row === null) {
     return null
   }
-  const steps = name.split('.')
   let value: unknown = row
   for (let i = 0; i < steps.length; i++) {
     if (value === null || value === undefined) {
@@ -93,6 +93,7 @@ const readRows = <T>(
   plan: Plan
 ): { ok: true; rows: Read<T>[] } | Failure => {
   const fields = plan.used.map(name => dataset.fields[name])
+  const paths = plan.used.map(name => name.split('.'))
   const offsets = plan.used.map(name => offsetOf(dataset, name))
   const keyAt = plan.used.indexOf(dataset.key)
   const seen = new Set<unknown>()
@@ -109,7 +110,7 @@ const readRows = <T>(
       try {
         raw = definition.get
           ? (definition.get(item) ?? null)
-          : readPath(item, field)
+          : readPath(item, paths[j])
       } catch {
         return fail(
           'invalid-data',
