@@ -257,7 +257,15 @@ const ADDED_AFTER_BASELINE = [
   // 3.22 addition (C-133, #227): row reorder handles, which a 3.21 build does
   // not draw. Without `rowReorderable` the markup is the one of 3.21.
   'tests/contract/unit/row-reorder.spec.ts',
-  'tests/contract/browser/row-reorder.browser.spec.ts'
+  'tests/contract/browser/row-reorder.browser.spec.ts',
+  // 3.26 (C-34, #272): the name of the filter button says that the column is
+  // filtered, which a 3.25 build does not. The scans of the states added with
+  // it draw surface a 3.0.1 build does not have.
+  'tests/contract/unit/table-header.spec.ts > C-34 Filter menu slot says in the trigger label whether the column is filtered',
+  'tests/contract/unit/labels.spec.ts > C-44 Labels gives filterOptions the column and whether it is filtered',
+  'tests/contract/browser/accessibility.browser.spec.ts > C-121 accessibility scan',
+  'tests/contract/browser/accessibility.browser.spec.ts > C-128 accessibility scan',
+  'tests/contract/browser/accessibility.browser.spec.ts > C-133 accessibility scan'
 ]
 const isAdded = name =>
   ADDED_AFTER_BASELINE.some(

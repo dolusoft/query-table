@@ -14,7 +14,8 @@ const defaultLabels: ResolvedLabels = {
   filterInput: column => `Filter ${column}`,
   filterInputFrom: column => `Filter ${column} from`,
   filterInputTo: column => `Filter ${column} to`,
-  filterOptions: column => `Filter options for ${column}`,
+  filterOptions: (column, filtered) =>
+    `Filter options for ${column}${filtered ? ', filtered' : ''}`,
   resizeColumn: column => `Resize ${column}`,
   moveColumn: column => `Move ${column}`,
   moveRow: 'Move row',

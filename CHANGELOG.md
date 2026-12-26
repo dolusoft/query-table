@@ -8,6 +8,17 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+The filter button tells a screen reader that its column is filtered.
+
+### Changed
+
+- `labels.filterOptions` also receives whether the column is filtered, `(column, filtered) => string`, and its default ends with `, filtered` while it is: `Filter options for Name, filtered`. Until now only `data-filtered` and the filled icon showed the state, which a screen reader does not read. The text is the button's `aria-label` and `title` ([C-34](contract/rules.md#c-34-filter-menu-slot), [C-44](contract/rules.md#c-44-labels)).
+
+### Upgrade notes
+
+- The name and tooltip of the filter button of a filtered column change with the default labels. A test that finds the button by its full name (`Filter options for Name`) needs the new text while the column is filtered.
+- With your own `labels.filterOptions`: a function that takes the column alone still works and type-checks, but does not say the state. Take the second argument to say it. Code that calls the `filterOptions` of a `TableLabels` itself now passes the second argument.
+
 ## [3.25.0] - 2026-11-30
 
 An opt-in entry for filter lines in the protocol package.

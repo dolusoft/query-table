@@ -1,9 +1,25 @@
+import {
+  CellAction,
+  CellActions,
+  CellBadge,
+  CellCopy,
+  CellPreview,
+  CellStack,
+  CellValue
+} from '@dolusoft/query-table/cells'
 import axe from 'axe-core'
 import { afterEach, describe, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { cleanup } from 'vitest-browser-vue'
+import { cleanup, render } from 'vitest-browser-vue'
+import { h } from 'vue'
 
-import type { Theme } from '../../../apps/playground/harness/theme'
+import QueryTable from '@dolusoft/query-table'
+
+import {
+  setTheme,
+  themeFromUrl,
+  type Theme
+} from '../../../apps/playground/harness/theme'
 import { makeQuery, rows } from '../../support/fixtures'
 import { columns, renderTable, rule } from '../../support/helpers'
 
@@ -179,6 +195,83 @@ describe.each<Theme>(['light', 'dark'])(
       expect(
         document.querySelector('.qt-table')!.getAttribute('aria-rowcount')
       ).toBe('-1')
+      expect(await violationsIn('.qt-datatable')).toEqual([])
+    })
+  }
+)
+
+// 3.19 (C-121), 3.20 (C-128) and 3.22 (C-133): `ADDED_AFTER_BASELINE`.
+describe.each<Theme>(['light', 'dark'])(
+  'C-121 accessibility scan (axe) without a header, %s theme',
+  theme => {
+    test('finds no violation in a table with `header: false`', async () => {
+      await renderTable({ ...everything, theme, header: false })
+      expect(document.querySelector('.qt-table tbody tr')).not.toBeNull()
+      expect(document.querySelector('.qt-table thead')).toBeNull()
+      expect(await violationsIn('.qt-datatable')).toEqual([])
+    })
+  }
+)
+
+describe.each<Theme>(['light', 'dark'])(
+  'C-133 accessibility scan (axe) with row reorder handles, %s theme',
+  theme => {
+    test('finds no violation with a handle on every row', async () => {
+      await renderTable({
+        ...everything,
+        theme,
+        rowKey: 'id',
+        rowReorderable: true
+      })
+      expect(document.querySelectorAll('.qt-row-reorder-handle')).toHaveLength(
+        5
+      )
+      expect(await violationsIn('.qt-datatable')).toEqual([])
+    })
+  }
+)
+
+describe.each<Theme>(['light', 'dark'])(
+  'C-128 accessibility scan (axe) of the cell components, %s theme',
+  theme => {
+    afterEach(() => setTheme(themeFromUrl()))
+
+    test('finds no violation with every cell component, tone and kind', async () => {
+      // The harness of the other scans passes no cell slots on.
+      setTheme(theme)
+      const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const
+      await render(QueryTable as never, {
+        props: {
+          columns: [
+            'stack',
+            'copy',
+            'preview',
+            'badge',
+            'empty',
+            'actions'
+          ].map(field => ({ field, title: field })),
+          rows: [{ id: 1 }],
+          totalRows: 1,
+          query: makeQuery()
+        } as never,
+        slots: {
+          'cell-stack': () =>
+            h(CellStack, { primary: 'Main office', secondary: 'Ground floor' }),
+          'cell-copy': () => h(CellCopy, { value: 'eeba5a76' }),
+          'cell-preview': () => h(CellPreview, { text: 'Default' }),
+          'cell-badge': () =>
+            tones.map(tone => h(CellBadge, { tone }, () => tone)),
+          'cell-empty': () => h(CellValue, { value: null }),
+          'cell-actions': () =>
+            h(CellActions, null, () => [
+              h(CellAction, null, () => 'Open'),
+              h(CellAction, { kind: 'primary' }, () => 'Edit'),
+              h(CellAction, { kind: 'danger' }, () => 'Delete')
+            ])
+        }
+      })
+      expect(document.querySelectorAll('.qt-cell-badge')).toHaveLength(5)
+      expect(document.querySelectorAll('.qt-cell-action')).toHaveLength(3)
       expect(await violationsIn('.qt-datatable')).toEqual([])
     })
   }

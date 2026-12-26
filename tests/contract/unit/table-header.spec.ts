@@ -232,6 +232,38 @@ describe('C-34 Filter menu slot', () => {
     ).toBe('Filter Isim')
   })
 
+  it('says in the trigger label whether the column is filtered', async () => {
+    const m = mountIt(
+      { filterable: true },
+      {
+        slots: {
+          'filter-menu': (menu: FilterMenuSlotProps) => h(menu.trigger)
+        }
+      }
+    )
+    const button = (field: string) =>
+      m.wrapper.find(`th[data-field="${field}"] .qt-filter-button`)
+    const names = (field: string) => [
+      button(field).attributes('aria-label'),
+      button(field).attributes('title')
+    ]
+    const plain = 'Filter options for Name'
+    expect(names('name')).toEqual([plain, plain])
+    await m.wrapper.setProps({
+      query: makeQuery({
+        filters: [{ field: 'name', condition: 'Contains', value: 'a' }]
+      })
+    })
+    const filtered = 'Filter options for Name, filtered'
+    expect(names('name')).toEqual([filtered, filtered])
+    expect(button('name').attributes('data-filtered')).toBe('')
+    expect(button('age').attributes('aria-label')).toBe(
+      'Filter options for Age'
+    )
+    await m.wrapper.setProps({ query: makeQuery() })
+    expect(names('name')).toEqual([plain, plain])
+  })
+
   it('keeps the same trigger component across renders, so a wrapper does not remount it', async () => {
     const seen: FilterMenuSlotProps[] = []
     const m = mountIt(
