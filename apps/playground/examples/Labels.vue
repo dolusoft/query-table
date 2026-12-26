@@ -44,7 +44,8 @@ const dateConditionNames: Partial<Record<FilterCondition, string>> = {
 // read `filterCondition`, which receives the condition and the column type.
 const labels: Partial<TableLabels> = {
   filterInput: column => `${column} filtresi`,
-  filterOptions: column => `${column} filtre seçenekleri`,
+  filterOptions: (column, filtered) =>
+    `${column} filtre seçenekleri${filtered ? ', filtreli' : ''}`,
   filterCondition: (condition, type) =>
     ((type === 'date' || type === 'datetime') &&
       dateConditionNames[condition]) ||

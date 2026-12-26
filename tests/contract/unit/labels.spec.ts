@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 
-import type { FilterMenuSlotProps } from '@dolusoft/query-table'
+import type { FilterMenuSlotProps, TableLabels } from '@dolusoft/query-table'
 
 import {
   makeColumns,
@@ -98,6 +98,30 @@ describe('C-44 Labels', () => {
     expect(names(m)).toEqual(
       expect.arrayContaining(['Aç', 'Open right panel', 'Filter Name'])
     )
+  })
+
+  // 3.26: a separate test, so the ones above still compare with older builds.
+  it('gives filterOptions the column and whether it is filtered', () => {
+    const filtered = {
+      ...everything,
+      query: makeQuery({
+        filters: [{ field: 'name', condition: 'Contains', value: 'a' }]
+      })
+    }
+    const nameOf = (labels: Partial<TableLabels>) =>
+      mountIt({ ...filtered, labels }, menu)
+        .wrapper.find('th[data-field="name"] .qt-filter-button')
+        .attributes('aria-label')
+    expect(
+      nameOf({
+        filterOptions: (column, isFiltered) =>
+          `${column} filtre seçenekleri${isFiltered ? ', filtreli' : ''}`
+      })
+    ).toBe('Name filtre seçenekleri, filtreli')
+    // A function of the column alone, as before 3.26, stays valid.
+    expect(
+      nameOf({ filterOptions: column => `${column} filtre seçenekleri` })
+    ).toBe('Name filtre seçenekleri')
   })
 
   // 3.1 (C-73): a separate test, so the ones above still compare with 3.0.0.

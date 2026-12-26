@@ -16,14 +16,18 @@ export interface FilterTriggerOptions {
  * created once, so a popover wrapped around it does not remount the button on
  * every render. It reads reactive state when it renders, so it still updates:
  * the column and the labels come from getters on each render, not from a
- * capture, so a new title or label shows at once.
+ * capture, so a new title or label shows at once. Its name says when the
+ * column is filtered: `data-filtered` and the filled icon reach no screen
+ * reader.
  */
 export const useFilterTrigger = (options: FilterTriggerOptions): Component =>
   defineComponent({
     name: 'FilterTrigger',
     setup: () => () => {
-      const name = options.labels().filterOptions(columnName(options.column()))
       const filtered = options.isFiltered()
+      const name = options
+        .labels()
+        .filterOptions(columnName(options.column()), filtered)
       return h(
         'button',
         {

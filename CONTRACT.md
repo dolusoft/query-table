@@ -697,8 +697,15 @@ export interface TableLabels {
    * `` name => `Filter ${name} to` ``. Optional (3.13), like `filterInputFrom`.
    */
   filterInputTo?: (column: string) => string
-  /** Name and tooltip of a filter button. Default `` name => `Filter options for ${name}` ``. */
-  filterOptions: (column: string) => string
+  /**
+   * Name and tooltip of a filter button. `filtered` (3.26) says whether the
+   * column is filtered. It is optional: a function that takes the column
+   * alone, and a call with the column alone, stay valid, but such a name
+   * does not say the state. The table always passes it. Default
+   * `` name => `Filter options for ${name}` ``, and
+   * `` name => `Filter options for ${name}, filtered` `` while filtered.
+   */
+  filterOptions: (column: string, filtered?: boolean) => string
   /** Name of a column's resize handle. Default `` name => `Resize ${name}` ``. */
   resizeColumn: (column: string) => string
   /** Name of a column's reorder handle. Default `` name => `Move ${name}` ``. */
@@ -1630,7 +1637,7 @@ Source: own
 
 #### C-34 Filter menu slot
 
-The table draws no popover and no tooltip. The `filter-menu` slot renders right after the filter input, as its sibling, and receives `column`, `rules`, `condition`, `conditions` (the conditions of the column type in menu order, or the column's own `filterConditions` (C-112), each `label` from `labels.filterCondition`, C-44), `setCondition`, `clear`, `sortable`, `sortDirection`, `setSort` and `trigger`. `trigger` is a component that renders one `button.qt-filter-button` and merges the attributes it is given, so it can sit inside a popover trigger. The component stays the same across renders, and its name (`aria-label` and `title`, from `labels.filterOptions`) follows the current `title` of the column. Without the slot there is no filter button. A `bool` column does not render the slot at all: its filter is a select (C-16, C-120), so it has no filter button and no menu (the header click still sorts it).
+The table draws no popover and no tooltip. The `filter-menu` slot renders right after the filter input, as its sibling, and receives `column`, `rules`, `condition`, `conditions` (the conditions of the column type in menu order, or the column's own `filterConditions` (C-112), each `label` from `labels.filterCondition`, C-44), `setCondition`, `clear`, `sortable`, `sortDirection`, `setSort` and `trigger`. `trigger` is a component that renders one `button.qt-filter-button` and merges the attributes it is given, so it can sit inside a popover trigger. The component stays the same across renders, and its name (`aria-label` and `title`, from `labels.filterOptions`) follows the current `title` of the column and whether the column is filtered: `labels.filterOptions` receives both, and its default adds `, filtered` while the button has `data-filtered`, so a screen reader hears the state the icon shows. Without the slot there is no filter button. A `bool` column does not render the slot at all: its filter is a select (C-16, C-120), so it has no filter button and no menu (the header click still sorts it).
 
 Source: own
 
@@ -1690,7 +1697,7 @@ Source: own
 
 #### C-44 Labels
 
-Every text the table writes for people comes from the `labels` prop: the names of the clear-all, expand, right panel and filter buttons, the names of the filter inputs and of the two bounds of a range, resize handles, column and row reorder handles and selection checkboxes, the options of a bool filter and the condition label under a filter input. An entry left out keeps its English default (`'Clear all filters'`, `'Expand row'`, `'Open right panel'`, `` `Filter ${name}` ``, `` `Filter ${name} from` ``, `` `Filter ${name} to` ``, `` `Filter options for ${name}` ``, `` `Resize ${name}` ``, `` `Move ${name}` ``, `'Move row'`, `'All'`, `'True'`, `'False'`, `'Select row'`, `'Select all rows'`, and for a condition its label in the protocol's `conditionOptions`, such as `'Contains'` or `'Greater Than (>)'`, and `'Is Null'`, `'Is Not Null'` and `'Between'` for the conditions of C-112). A label function receives the column name: its `title`, else its `field`. `filterCondition` receives the condition and the column type instead, since one condition reads differently by type (`GreaterThan` is `'After (>)'` on a date); the table adds the rule count of C-42 after its text. The same text is the `label` of each entry of `conditions` in the `filter-menu` slot (C-34), so a menu and the label under the input agree. The cell components read three more entries, `copyValue`, `previewValue` and `emptyValue`, from the `labels` of the table they sit in (C-129). No component template holds a literal `aria-label`.
+Every text the table writes for people comes from the `labels` prop: the names of the clear-all, expand, right panel and filter buttons, the names of the filter inputs and of the two bounds of a range, resize handles, column and row reorder handles and selection checkboxes, the options of a bool filter and the condition label under a filter input. An entry left out keeps its English default (`'Clear all filters'`, `'Expand row'`, `'Open right panel'`, `` `Filter ${name}` ``, `` `Filter ${name} from` ``, `` `Filter ${name} to` ``, `` `Filter options for ${name}` `` with `, filtered` after it while the column is filtered, `` `Resize ${name}` ``, `` `Move ${name}` ``, `'Move row'`, `'All'`, `'True'`, `'False'`, `'Select row'`, `'Select all rows'`, and for a condition its label in the protocol's `conditionOptions`, such as `'Contains'` or `'Greater Than (>)'`, and `'Is Null'`, `'Is Not Null'` and `'Between'` for the conditions of C-112). A label function receives the column name: its `title`, else its `field`; `filterOptions` also receives whether the column is filtered (C-34). `filterCondition` receives the condition and the column type instead, since one condition reads differently by type (`GreaterThan` is `'After (>)'` on a date); the table adds the rule count of C-42 after its text. The same text is the `label` of each entry of `conditions` in the `filter-menu` slot (C-34), so a menu and the label under the input agree. The cell components read three more entries, `copyValue`, `previewValue` and `emptyValue`, from the `labels` of the table they sit in (C-129). No component template holds a literal `aria-label`.
 
 Source: own
 

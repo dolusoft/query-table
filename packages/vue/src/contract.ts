@@ -543,8 +543,15 @@ export interface TableLabels {
    * `` name => `Filter ${name} to` ``. Optional (3.13), like `filterInputFrom`.
    */
   filterInputTo?: (column: string) => string
-  /** Name and tooltip of a filter button. Default `` name => `Filter options for ${name}` ``. */
-  filterOptions: (column: string) => string
+  /**
+   * Name and tooltip of a filter button. `filtered` (3.26) says whether the
+   * column is filtered. It is optional: a function that takes the column
+   * alone, and a call with the column alone, stay valid, but such a name
+   * does not say the state. The table always passes it. Default
+   * `` name => `Filter options for ${name}` ``, and
+   * `` name => `Filter options for ${name}, filtered` `` while filtered.
+   */
+  filterOptions: (column: string, filtered?: boolean) => string
   /** Name of a column's resize handle. Default `` name => `Resize ${name}` ``. */
   resizeColumn: (column: string) => string
   /** Name of a column's reorder handle. Default `` name => `Move ${name}` ``. */
