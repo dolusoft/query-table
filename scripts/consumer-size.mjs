@@ -17,22 +17,20 @@
 // its fixture. A deliberate growth raises budget and ceiling in the same
 // change, with its reason in the history (K7).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 
 import { build } from 'vite'
 
+import { packages } from './lib/workspace.mjs'
+
 const root = join(import.meta.dirname, '..')
 const outDir = join(root, 'node_modules', '.cache', 'measure')
 const vuePackage = join(root, 'packages', 'vue')
-for (const entry of [
-  'vue/dist/query-table.js',
-  'query-table-core/dist/index.js',
-  'query-protocol/dist/query-protocol.js'
-]) {
-  if (!existsSync(join(root, 'packages', entry))) {
+for (const { name, dir, manifest } of packages()) {
+  if (!existsSync(join(dir, manifest.main))) {
     console.error(
-      `[measure:consumer-size] packages/${entry} is missing: run \`pnpm build\` first`
+      `[measure:consumer-size] ${posix.join('packages', name, manifest.main)} is missing: run \`pnpm build\` first`
     )
     process.exit(1)
   }

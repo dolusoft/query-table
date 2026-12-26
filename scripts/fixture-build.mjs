@@ -6,25 +6,19 @@
 // A fixture imports script entries only, so its build gives no CSS: a CSS
 // asset means a module imports a stylesheet, which none may (P5, ADR 0025),
 // and fails the build. Run after `pnpm build`.
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { build } from 'vite'
 
-const root = join(import.meta.dirname, '..')
+import { packages } from './lib/workspace.mjs'
 
-/** The packages the fixtures import, by name. */
-export const fixturePackages = {
-  '@dolusoft/query-protocol': join(root, 'packages', 'query-protocol'),
-  '@dolusoft/query-table-core': join(root, 'packages', 'query-table-core'),
-  '@dolusoft/query-table': join(root, 'packages', 'vue')
-}
+const root = join(import.meta.dirname, '..')
 
 // Each import specifier the fixtures may use, resolved through the `default`
 // target of the package's `exports`.
 const alias = []
-for (const [name, dir] of Object.entries(fixturePackages)) {
-  const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+for (const { dir, manifest } of packages()) {
   for (const [subpath, target] of Object.entries(manifest.exports)) {
     const file = typeof target === 'string' ? target : target.default
     if (!file.endsWith('.js')) {
@@ -37,7 +31,8 @@ for (const [name, dir] of Object.entries(fixturePackages)) {
       )
       process.exit(1)
     }
-    const specifier = subpath === '.' ? name : `${name}/${subpath.slice(2)}`
+    const specifier =
+      subpath === '.' ? manifest.name : `${manifest.name}/${subpath.slice(2)}`
     alias.push({
       find: new RegExp(`^${specifier.replaceAll('/', '\\/')}$`),
       replacement: path
