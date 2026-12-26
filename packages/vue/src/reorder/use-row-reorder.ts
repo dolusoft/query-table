@@ -1,10 +1,8 @@
 import { onBeforeUnmount, shallowRef, watch, watchEffect, type Ref } from 'vue'
 
 import type { RowReorderPayload, ScrollToIndexOptions } from '../contract'
+import { warn } from '../core/dev-warning'
 import type { BodyRow } from '../use-query-table'
-
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
 
 export interface RowReorderOptions<T> {
   /** The `rowReorderable` prop. */
@@ -320,16 +318,8 @@ export const useRowReorder = <T>(o: RowReorderOptions<T>) => {
   watchEffect(() => {
     if (!warned && o.rowReorderable() && !o.hasRowKey()) {
       warned = true
-      try {
-        if (process.env.NODE_ENV === 'production') {
-          return
-        }
-      } catch {
-        // No `process`: a development build.
-      }
-      // oxlint-disable-next-line no-console -- development-only warning to the library user
-      console.warn(
-        '[QueryTable] `rowReorderable` needs `rowKey`; it is ignored without one (C-133).'
+      warn(
+        '`rowReorderable` needs `rowKey`; it is ignored without one (C-133).'
       )
     }
   })
