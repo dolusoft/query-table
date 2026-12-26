@@ -270,6 +270,10 @@ describe.each<Theme>(['light', 'dark'])(
             ])
         }
       })
+      expect(document.querySelectorAll('.qt-cell-copy-button')).toHaveLength(1)
+      expect(document.querySelectorAll('.qt-cell-preview-button')).toHaveLength(
+        1
+      )
       expect(document.querySelectorAll('.qt-cell-badge')).toHaveLength(5)
       expect(document.querySelectorAll('.qt-cell-action')).toHaveLength(3)
       expect(await violationsIn('.qt-datatable')).toEqual([])
