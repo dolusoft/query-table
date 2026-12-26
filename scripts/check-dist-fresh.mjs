@@ -6,25 +6,16 @@
 // packages/vue/styles/table.css.
 //
 //   node scripts/check-dist-fresh.mjs   (after `pnpm build`)
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { packages, walk } from './lib/workspace.mjs'
 
 const root = join(import.meta.dirname, '..')
 
-const walk = dir =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(item =>
-    item.isDirectory() ? walk(join(dir, item.name)) : [join(dir, item.name)]
-  )
-
 const problems = []
-const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(entry => join('packages', entry.name))
-
-for (const dir of packages) {
-  const manifest = JSON.parse(
-    readFileSync(join(root, dir, 'package.json'), 'utf8')
-  )
+for (const { name, manifest } of packages()) {
+  const dir = join('packages', name)
   const entry = join(dir, manifest.main)
   let built
   try {

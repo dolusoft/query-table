@@ -11,18 +11,15 @@
 // `query-table.vue.d.ts`. Every relative specifier therefore gets a `.js`
 // suffix, which TypeScript maps back to the matching .d.ts, and a specifier
 // that names a directory gets `/index.js`.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { walk } from './lib/workspace.mjs'
 
 const typesDir = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL('../dist/types', import.meta.url))
-
-const walk = dir =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-    entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]
-  )
 
 const withExtension = (source, file) =>
   source.replace(

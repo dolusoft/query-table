@@ -12,10 +12,11 @@
 //   check:no-css-leak` checks first that dist/ is fresh)
 //
 // tests/repo/no-css-leak.spec.ts checks the marks on sample text.
-import { execSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { packages, packedFiles, walk } from './lib/workspace.mjs'
 
 /** The marks of a stylesheet or a scripted animation; the name is reported. */
 const marks = [
@@ -32,43 +33,26 @@ const marks = [
 export const leaksIn = text =>
   marks.filter(([, pattern]) => pattern.test(text)).map(([name]) => name)
 
-const walk = dir =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-    entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]
-  )
-
-/** The files `npm pack` would put in the tarball of the package in `dir`. */
-const tarballFiles = dir => {
-  const output = JSON.parse(
-    execSync('npm pack --dry-run --json --ignore-scripts', {
-      cwd: dir,
-      encoding: 'utf8'
-    })
-  )
-  // npm 10 prints an array, npm 11 an object keyed by package name.
-  const packed = Array.isArray(output) ? output[0] : Object.values(output)[0]
-  return packed.files.map(file => join(dir, file.path))
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(import.meta.dirname, '..')
   const rel = path => relative(root, path).split(sep).join('/')
-  const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => join(root, 'packages', entry.name))
+  const workspace = packages()
   // The reference skin in the Vue package (ADR 0025): the one stylesheet,
   // where a flash's keyframes belong, byte for byte its source
   // (check-no-css.mjs).
   const stylesheet = join(root, 'packages', 'vue', 'dist', 'table.css')
   const leaks = []
   let checked = 0
-  for (const dir of packages) {
+  for (const { dir } of workspace) {
     const dist = join(dir, 'dist')
     if (!existsSync(dist)) {
       console.error(`[check-css-leak] ${rel(dist)} is missing: run pnpm build`)
       process.exit(1)
     }
-    const files = new Set([...walk(dist), ...tarballFiles(dir)])
+    const files = new Set([
+      ...walk(dist),
+      ...packedFiles(dir).map(({ file }) => file)
+    ])
     for (const file of files) {
       if (
         /\.(png|jpe?g|gif|webp|ico|woff2?)$/i.test(file) ||
@@ -89,6 +73,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1)
   }
   console.log(
-    `[check-css-leak] no stylesheet or scripted animation in dist or in the tarballs (${packages.length} packages, ${checked} files)`
+    `[check-css-leak] no stylesheet or scripted animation in dist or in the tarballs (${workspace.length} packages, ${checked} files)`
   )
 }

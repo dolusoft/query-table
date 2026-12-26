@@ -18,6 +18,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import { buildFixture } from './fixture-build.mjs'
+import { packages } from './lib/workspace.mjs'
 import { specifiersOf } from './specifiers.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -61,16 +62,9 @@ const localSources = (file, blockedSource) => {
   return sources.filter(source => blockedSource.test(source))
 }
 
-const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(entry => join(root, 'packages', entry.name))
-
 // 1. The built module graphs of the default entries and the protocol evaluator.
 let visitedFiles = 0
-const graphs = packages.flatMap(dir => {
-  const { name, exports } = JSON.parse(
-    readFileSync(join(dir, 'package.json'), 'utf8')
-  )
+const graphs = packages().flatMap(({ dir, manifest: { name, exports } }) => {
   const entries = [
     {
       dir,
@@ -135,8 +129,8 @@ for (const { dir, name, target, blockedEntries, blockedSource } of graphs) {
 }
 
 // 2. The size fixtures that use only default entries.
-const localFiles = packages
-  .flatMap(dir => [
+const localFiles = packages()
+  .flatMap(({ dir }) => [
     join(dir, 'dist', 'local.js'),
     join(dir, 'dist', 'data-table.js'),
     join(dir, 'dist', 'cells.js')
@@ -144,7 +138,7 @@ const localFiles = packages
   .filter(file => existsSync(file))
 /** The chunks of the dist that only the opt-in entries import. */
 const localOnly = new Set([...localFiles, lineFile])
-for (const dir of packages) {
+for (const { dir } of packages()) {
   const dist = join(dir, 'dist')
   if (!existsSync(dist)) {
     continue

@@ -3,9 +3,10 @@
 // at an exact version or the workspace, and its source and built files may
 // import nothing else. A new dependency is a change to this list, which is
 // a fence file (CODEOWNERS).
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
 
+import { packages, walk } from './lib/workspace.mjs'
 import { specifiersOf } from './specifiers.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -33,41 +34,22 @@ const allowed = {
 
 const problems = []
 
-const workspaces = readdirSync(join(root, 'packages'), {
-  withFileTypes: true
-})
-  .filter(entry => entry.isDirectory())
-  .map(entry => `packages/${entry.name}`)
-for (const dir of workspaces) {
+for (const { name } of packages()) {
+  const dir = `packages/${name}`
   if (!(dir in allowed)) {
     problems.push(`${dir} is not in the allow-list of scripts/check-deps.mjs`)
   }
 }
 
-const sourceFiles = dir => {
-  const files = []
-  const walk = path => {
-    if (!existsSync(path)) {
-      return
-    }
-    for (const entry of readdirSync(path, { withFileTypes: true })) {
-      const child = join(path, entry.name)
-      if (entry.isDirectory()) {
-        if (entry.name !== 'node_modules' && entry.name !== 'types') {
-          walk(child)
-        }
-      } else if (
-        /\.(ts|vue|js)$/.test(entry.name) &&
-        !/\.spec\./.test(entry.name)
-      ) {
-        files.push(child)
-      }
-    }
-  }
-  walk(join(dir, 'src'))
-  walk(join(dir, 'dist'))
-  return files
-}
+const sourceFiles = dir =>
+  [join(dir, 'src'), join(dir, 'dist')]
+    .filter(path => existsSync(path))
+    .flatMap(path =>
+      walk(path, name => name !== 'node_modules' && name !== 'types')
+    )
+    .filter(
+      file => /\.(ts|vue|js)$/.test(file) && !/\.spec\./.test(basename(file))
+    )
 
 const packageOf = specifier => {
   const parts = specifier.split('/')

@@ -15,7 +15,7 @@
       "project": [
         "docs/guide/**/*.ts",
         "contract/**/*.ts",
-        "scripts/*.mjs",
+        "scripts/**/*.mjs",
         "oxlint-plugins/*.mjs",
         "tools/template-gate/*.mjs",
         "tests/**/*.ts",
