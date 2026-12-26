@@ -13,13 +13,14 @@ const root = join(import.meta.dirname, '..', '..')
 const { packages, walk } = (await import(
   pathToFileURL(join(root, 'scripts', 'lib', 'workspace.mjs')).href
 )) as {
-  packages: () => { name: string; dir: string; manifest: { name: string } }[]
+  packages: (
+    from?: string
+  ) => { name: string; dir: string; manifest: { name: string } }[]
   walk: (dir: string, enter?: (name: string) => boolean) => string[]
 }
 
 describe('packages()', () => {
-  it('lists every package once, dependencies before the packages that use them', () => {
-    // The release packs and publishes in this order (release.yml).
+  it('lists the three packages, sorted by directory name', () => {
     expect(
       packages().map(({ name, manifest }) => [name, manifest.name])
     ).toEqual([
@@ -27,6 +28,15 @@ describe('packages()', () => {
       ['query-table-core', '@dolusoft/query-table-core'],
       ['vue', '@dolusoft/query-table']
     ])
+  })
+})
+
+describe('packages() without a package', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'query-table-empty-'))
+  afterAll(() => rmSync(empty, { recursive: true, force: true }))
+
+  it('throws, so no check passes on an empty list', () => {
+    expect(() => packages(empty)).toThrow('no package found')
   })
 })
 

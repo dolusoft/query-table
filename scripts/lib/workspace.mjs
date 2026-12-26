@@ -11,21 +11,26 @@ const root = join(import.meta.dirname, '..', '..')
 
 /**
  * The packages in packages/, sorted by directory name: the directory name,
- * its absolute path and its package.json.
+ * its absolute path and its package.json. Throws when there is none, so no
+ * check passes on an empty list. `from` is another directory in the tests.
  */
-export const packages = () =>
-  readdirSync(join(root, 'packages'), { withFileTypes: true })
+export const packages = (from = join(root, 'packages')) => {
+  const names = readdirSync(from, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name)
     .sort()
-    .map(name => {
-      const dir = join(root, 'packages', name)
-      return {
-        name,
-        dir,
-        manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-      }
-    })
+  if (names.length === 0) {
+    throw new Error(`[workspace] no package found in ${from}`)
+  }
+  return names.map(name => {
+    const dir = join(from, name)
+    return {
+      name,
+      dir,
+      manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    }
+  })
+}
 
 /** The files under `dir`, at any depth; `enter` says which directories count. */
 export const walk = (dir, enter = () => true) =>
@@ -40,12 +45,14 @@ export const walk = (dir, enter = () => true) =>
 /**
  * The files in the tarball of the package in `dir`, listed by `pnpm pack`,
  * the tool the release packs with: `path` in the tarball, `file` on disk.
- * pnpm adds the LICENSE.md of the workspace root to a package without one.
+ * pnpm adds the LICENSE.md of the workspace root to a package without one;
+ * any other file is the package's own.
  */
 export const packedFiles = dir =>
   JSON.parse(
     execSync('pnpm pack --dry-run --json', { cwd: dir, encoding: 'utf8' })
   ).files.map(({ path }) => {
     const own = join(dir, path)
-    return { path, file: existsSync(own) ? own : join(root, path) }
+    const fromRoot = path === 'LICENSE.md' && !existsSync(own)
+    return { path, file: fromRoot ? join(root, path) : own }
   })
