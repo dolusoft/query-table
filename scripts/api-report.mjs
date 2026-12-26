@@ -12,15 +12,12 @@ import { join } from 'node:path'
 
 import { Extractor, ExtractorConfig } from '@microsoft/api-extractor'
 
-const root = join(import.meta.dirname, '..')
+import { packages } from './lib/workspace.mjs'
+
 const local = process.argv.includes('--local')
 
-const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(entry => join(root, 'packages', entry.name))
-
 /** `api-extractor.json` and `api-extractor.<entry>.json` of each package. */
-const configs = packages.flatMap(dir =>
+const configs = packages().flatMap(({ dir }) =>
   readdirSync(dir)
     .filter(file => /^api-extractor(\..+)?\.json$/.test(file))
     .sort()

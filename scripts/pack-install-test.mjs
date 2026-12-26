@@ -29,6 +29,8 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { createServer, preview } from 'vite'
 
+import { packages } from './lib/workspace.mjs'
+
 const root = join(import.meta.dirname, '..')
 const rootManifest = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8')
@@ -64,20 +66,13 @@ mkdirSync(join(app, 'src'), { recursive: true })
 try {
   // 1. Pack: pnpm turns `workspace:*` into the version.
   const packed = {}
-  for (const dir of ['query-protocol', 'query-table-core', 'vue']) {
+  for (const { name, dir, manifest } of packages()) {
     const before = new Set(readdirSync(tarballs))
-    run(
-      'pnpm',
-      ['pack', '--pack-destination', tarballs],
-      join(root, 'packages', dir)
-    )
-    const file = readdirSync(tarballs).find(name => !before.has(name))
+    run('pnpm', ['pack', '--pack-destination', tarballs], dir)
+    const file = readdirSync(tarballs).find(entry => !before.has(entry))
     if (!file) {
-      fail(`packages/${dir} produced no tarball`)
+      fail(`packages/${name} produced no tarball`)
     }
-    const manifest = JSON.parse(
-      readFileSync(join(root, 'packages', dir, 'package.json'), 'utf8')
-    )
     packed[manifest.name] = { file, version: manifest.version, manifest }
   }
 

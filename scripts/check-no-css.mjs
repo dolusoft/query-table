@@ -14,10 +14,11 @@
 // packs with (it adds the root LICENSE.md, which `npm pack` would not).
 //
 //   node scripts/check-no-css.mjs   (after `pnpm build`)
-import { execSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { packages, packedFiles, walk } from './lib/workspace.mjs'
 
 const isStyle = path => /\.(css|scss|sass|less|styl)$/i.test(path)
 
@@ -42,19 +43,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     join(root, 'packages', vuePackage, 'styles', 'table.css')
   )
 
-  const walk = dir =>
-    readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-      entry.isDirectory()
-        ? walk(join(dir, entry.name))
-        : [join(dir, entry.name)]
-    )
-
-  /** What `pnpm pack` puts in the tarball: `{ name, files: [{ path }] }`. */
-  const tarballOf = dir =>
-    JSON.parse(
-      execSync('pnpm pack --dry-run --json', { cwd: dir, encoding: 'utf8' })
-    )
-
   const found = []
   let checked = 0
   const sameAsSource = (file, owner) => {
@@ -67,16 +55,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
 
-  const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => entry.name)
-
-  for (const name of packages) {
-    const dir = join(root, 'packages', name)
+  const workspace = packages()
+  for (const { name, dir, manifest } of workspace) {
     const dist = join(dir, 'dist')
     const distFiles = existsSync(dist) ? walk(dist) : []
-    const packed = tarballOf(dir)
-    checked += distFiles.length + packed.files.length
+    const packed = packedFiles(dir)
+    checked += distFiles.length + packed.length
 
     const allowed = name === vuePackage ? stylesheet : null
     for (const file of distFiles) {
@@ -91,15 +75,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         }
       }
     }
-    for (const file of packed.files) {
-      if (isStyle(file.path) && file.path !== allowed) {
-        found.push(`tarball of ${packed.name}: ${file.path}`)
+    for (const { path } of packed) {
+      if (isStyle(path) && path !== allowed) {
+        found.push(`tarball of ${manifest.name}: ${path}`)
       }
     }
     if (allowed) {
-      sameAsSource(join(dir, allowed), packed.name)
-      if (!packed.files.some(file => file.path === allowed)) {
-        found.push(`tarball of ${packed.name} has no ${allowed}`)
+      sameAsSource(join(dir, allowed), manifest.name)
+      if (!packed.some(({ path }) => path === allowed)) {
+        found.push(`tarball of ${manifest.name} has no ${allowed}`)
       }
     }
   }
@@ -111,6 +95,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1)
   }
   console.log(
-    `one stylesheet in the table packages, table.css of the Vue package, as written and imported by no module (${packages.length} packages, ${checked} files checked)`
+    `one stylesheet in the table packages, table.css of the Vue package, as written and imported by no module (${workspace.length} packages, ${checked} files checked)`
   )
 }
