@@ -1,16 +1,6 @@
 import { onBeforeUnmount, watch } from 'vue'
 
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
-
-// A try/catch keeps the constant replacement in production builds.
-const isDevelopment = (): boolean => {
-  try {
-    return process.env.NODE_ENV !== 'production'
-  } catch {
-    return true
-  }
-}
+import { isDevelopment, warn } from '../core/dev-warning'
 
 /** The wrappers of `scrollBody`, `null` while not drawn. */
 interface ScrollBodyWrappers {
@@ -34,7 +24,7 @@ export interface ScrollBodyOptions {
 }
 
 const automaticLayout =
-  '[QueryTable] `scrollBody`: the body table has the automatic layout, so its columns follow its rows, not the header. Give the body and footer tables `table-layout: fixed` and a width that is a length or a percentage, such as `width: 100%`: with `width: auto` or `max-content` the browser uses the automatic layout whatever `table-layout` says (C-101).'
+  '`scrollBody`: the body table has the automatic layout, so its columns follow its rows, not the header. Give the body and footer tables `table-layout: fixed` and a width that is a length or a percentage, such as `width: 100%`: with `width: auto` or `max-content` the browser uses the automatic layout whatever `table-layout` says (C-101).'
 
 /**
  * Header, body and footer of `scrollBody` scroll sideways together (C-101):
@@ -65,9 +55,8 @@ export const useScrollBody = (options: ScrollBodyOptions) => {
           isDevelopment()
         ) {
           clamped = true
-          // oxlint-disable-next-line no-console -- development-only warning to the library user
-          console.warn(
-            '[QueryTable] `scrollBody`: `.qt-table-head` or `.qt-table-foot` cannot scroll sideways as far as `.qt-table-body`, so its columns end shifted. Give it a vertical scrollbar as wide as that of the body (`overflow-y: scroll`; a transparent `scrollbar-color` hides it) (C-101).'
+          warn(
+            '`scrollBody`: `.qt-table-head` or `.qt-table-foot` cannot scroll sideways as far as `.qt-table-body`, so its columns end shifted. Give it a vertical scrollbar as wide as that of the body (`overflow-y: scroll`; a transparent `scrollbar-color` hides it) (C-101).'
           )
         }
       }
@@ -116,8 +105,7 @@ export const useScrollBody = (options: ScrollBodyOptions) => {
         getComputedStyle(table).tableLayout !== 'fixed'
       ) {
         warned = true
-        // oxlint-disable-next-line no-console -- development-only warning to the library user
-        console.warn(automaticLayout)
+        warn(automaticLayout)
       }
     },
     { flush: 'post', immediate: true }
@@ -158,8 +146,7 @@ export const useScrollBody = (options: ScrollBodyOptions) => {
       1
     ) {
       warned = true
-      // oxlint-disable-next-line no-console -- development-only warning to the library user
-      console.warn(automaticLayout)
+      warn(automaticLayout)
     }
   }
 

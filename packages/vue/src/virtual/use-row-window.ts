@@ -7,6 +7,7 @@ import {
   type GroupRun
 } from '../body/group-runs'
 import type { ScrollToIndexOptions, VirtualOptions } from '../contract'
+import { isDevelopment, warn } from '../core/dev-warning'
 import type { BodyRow } from '../use-query-table'
 import {
   computeWindow,
@@ -15,18 +16,6 @@ import {
   segmentsOf,
   type WindowRange
 } from './compute-window'
-
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
-
-// A try/catch keeps the constant replacement in production builds.
-const isDevelopment = (): boolean => {
-  try {
-    return process.env.NODE_ENV !== 'production'
-  } catch {
-    return true
-  }
-}
 
 /** A row the body draws, with its `aria-rowindex` when the body is virtual. */
 export type DrawnRow<T> = BodyRow<T> & { aria?: number }
@@ -885,9 +874,8 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
       getComputedStyle(table).tableLayout !== 'fixed'
     ) {
       warned = true
-      // oxlint-disable-next-line no-console -- development-only warning to the library user
-      console.warn(
-        '[QueryTable] `virtual` with `table-layout: auto`: column widths follow the drawn rows. Set `table-layout: fixed` (C-85).'
+      warn(
+        '`virtual` with `table-layout: auto`: column widths follow the drawn rows. Set `table-layout: fixed` (C-85).'
       )
     }
     schedule()

@@ -25,6 +25,7 @@ import {
   serverQueryFeature
 } from '@dolusoft/query-table-core'
 import {
+  type ColumnPinningState,
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
@@ -37,6 +38,7 @@ import {
   rowSelectionFeature,
   rowSortingFeature,
   type Row,
+  type RowSelectionState,
   tableFeatures,
   type Updater,
   useTable,
@@ -410,6 +412,10 @@ export function useQueryTable<T extends object, Q extends Query = TableQuery>(
       ? true
       : (row: Row<QueryTableFeatures, T>) => canSelect(row.original, row.index)
   )
+  // TanStack types a selected row as `true`; the consumer's map may also hold
+  // `false`, which TanStack reads as not selected.
+  const rowSelection = () =>
+    (toValue(options.selection) ?? {}) as RowSelectionState
   const pinnedRows = () => toValue(options.rowPinning)
   // C-74: without a row identity an index would pin another row on the next
   // page, so the map needs `rowKey`.
@@ -519,10 +525,9 @@ export function useQueryTable<T extends object, Q extends Query = TableQuery>(
     manualExpanding: true,
     getRowCanExpand: (row: Row<QueryTableFeatures, T>) =>
       canExpand(row.original, row.index),
-    onRowSelectionChange: (updater: Updater<RowSelection>) => {
-      const current = toValue(options.selection) ?? {}
+    onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
       options.onSelectionChange?.(
-        selectedOnly(functionalUpdate(updater, current))
+        selectedOnly(functionalUpdate(updater, rowSelection()))
       )
     },
     // C-68: the layout slices are controlled; a change becomes `columns`.
@@ -539,9 +544,7 @@ export function useQueryTable<T extends object, Q extends Query = TableQuery>(
         applyOrder(columns(), functionalUpdate(updater, columnOrder.value)),
         'order'
       ),
-    onColumnPinningChange: (
-      updater: Updater<{ start?: string[]; end?: string[] }>
-    ) =>
+    onColumnPinningChange: (updater: Updater<ColumnPinningState>) =>
       tell(
         applyPinning(columns(), functionalUpdate(updater, columnPinning.value)),
         'pin'
@@ -580,7 +583,7 @@ export function useQueryTable<T extends object, Q extends Query = TableQuery>(
         return projection.value.state.globalFilter
       },
       get rowSelection() {
-        return toValue(options.selection) ?? {}
+        return rowSelection()
       },
       get columnVisibility() {
         return columnVisibility.value
@@ -595,7 +598,7 @@ export function useQueryTable<T extends object, Q extends Query = TableQuery>(
         return rowPinningState.value
       }
     }
-  } as never)
+  })
 
   onScopeDispose(() => dispose(table))
 

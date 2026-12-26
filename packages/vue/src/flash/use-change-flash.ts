@@ -21,24 +21,10 @@ import {
 } from 'vue'
 
 import type { FlashOptions, Query } from '../contract'
+import { warn } from '../core/dev-warning'
 import type { RowKey } from '../use-query-table'
 import { createMarks, live, type FlashPhase, type Mark } from './marks'
 import { readDuration } from './read-duration'
-
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
-
-const warn = (message: string) => {
-  try {
-    if (process.env.NODE_ENV === 'production') {
-      return
-    }
-  } catch {
-    // No `process`: a development build.
-  }
-  // oxlint-disable-next-line no-console -- development-only warning to the library user
-  console.warn(`[QueryTable] ${message}`)
-}
 
 /** The inline custom property of an element bound after its flash began. */
 const elapsedProperty = '--qt-flash-elapsed'
