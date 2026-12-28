@@ -540,6 +540,174 @@
           }
         ]
       }
+    },
+    {
+      "id": "L16",
+      "title": "inside quotes an escaped comma, exclamation mark and star are text",
+      "text": "status:\"Login failed\\, user admin\" status:\"\\!important\" status:\"\\*.exe\"",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "Login failed, user admin"
+            },
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "!important"
+            },
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "*.exe"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L17",
+      "title": "operators and escaped characters stand in one quoted list",
+      "text": "status:\"a\\,b,!*c\\,d*,*\\**,!\\!e\"",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "a,b"
+            },
+            {
+              "field": "Status",
+              "condition": "NotContains",
+              "value": "c,d"
+            },
+            {
+              "field": "Status",
+              "condition": "Contains",
+              "value": "*"
+            },
+            {
+              "field": "Status",
+              "condition": "NotEqual",
+              "value": "!e"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L18",
+      "title": "an escaped backslash does not escape the comma after it, and a backslash outside quotes is text",
+      "text": "status:\"a\\\\,b\" status:C:\\temp* status:c\\,d",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "a\\"
+            },
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "b"
+            },
+            {
+              "field": "Status",
+              "condition": "StartsWith",
+              "value": "C:\\temp"
+            },
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "c\\"
+            },
+            {
+              "field": "Status",
+              "condition": "Equal",
+              "value": "d"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L19",
+      "title": "source names keep an escaped comma and an escaped leading exclamation mark",
+      "text": "source:\"Edge\\, West,edge-2\" source:\"\\!lab\" source:\"!a\\,b,\\!c\"",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [
+            "Edge, West",
+            "edge-2",
+            "!lab"
+          ],
+          "notSources": [
+            "a,b",
+            "!c"
+          ],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L20",
+      "title": "an escaped comma does not separate numbers, and a quoted one still does",
+      "text": "port:\"80\\,443\" port:\"80,443\"",
+      "list": "events",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "Port",
+              "condition": "Equal",
+              "value": 80
+            },
+            {
+              "field": "Port",
+              "condition": "Equal",
+              "value": 443
+            }
+          ]
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "port",
+              "value": "80,443",
+              "raw": "port:\"80\\,443\"",
+              "start": 0,
+              "end": 14
+            }
+          }
+        ]
+      }
     }
   ]
 }

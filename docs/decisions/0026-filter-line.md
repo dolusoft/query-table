@@ -1,6 +1,6 @@
 # 0026 The filter line as a protocol subpath
 
-Status: Accepted (2026-11-30). Zahid approved the decision on Enes's behalf after Enes was informed verbally. Amends P4, P11 and P14. How the formatter writes a line that both includes and excludes sources is amended on 2026-12-28 (amendment below).
+Status: Accepted (2026-11-30). Zahid approved the decision on Enes's behalf after Enes was informed verbally. Amends P4, P11 and P14. How the formatter writes a line that both includes and excludes sources is amended on 2026-12-28 (amendment below). [ADR 0027](0027-line-escape.md) adds an escape for a comma, `!` and `*` inside quotes.
 
 ## Context
 
