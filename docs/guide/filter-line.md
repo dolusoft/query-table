@@ -26,6 +26,41 @@ and the structured rule carries the declared field spelling. Comparisons and
 `..` ranges use the conditions offered by the column. Use decimal notation
 for numbers, including numbers in lists and range bounds.
 
+## A comma, `!` or `*` in a value
+
+A comma ends a value, and `!` and `*` are operators, inside quotes too. To
+write one as a character, quote the value and put a backslash before it:
+
+| Text                                  | Meaning                            |
+| ------------------------------------- | ---------------------------------- |
+| `message:"Login failed\, user admin"` | one value with a comma             |
+| `message:"\!important"`               | the text `!important`              |
+| `message:"\*.exe"`                    | the text `*.exe`                   |
+| `message:"*a\,b*,c"`                  | contains `a,b`, or `c`             |
+| `source:"Edge\, West,edge-2"`         | two sources, `Edge, West` and `edge-2` |
+
+`\\` and `\"` are a backslash and a quote. Outside quotes a backslash is an
+ordinary character: `path:C:\temp*` is every path that starts with `C:\temp`.
+
+`formatLine` adds the escapes a value needs, and only those, so a rule built
+from a cell value reads back as the same rule. To write one literal value or
+source name, for example in an editor's suggestions, format a query that holds
+only it:
+
+```ts
+formatLine(
+  { sources: ['Edge, West'], time: null, type: null, filters: [] },
+  { reservedKeys: ['source'], columns: [] }
+) // source:"Edge\, West"
+```
+
+A line cannot carry whitespace at the start or end of a value, or a text value
+such as `>=5` or `1..2` on a column that offers that comparison or `Between`.
+[ADR 0027](../decisions/0027-line-escape.md) lists these limits. The filter
+inputs of the table have no escape.
+
+## Reading the result
+
 The parser returns the query, all tokens, and problems in their original
 order. Every problem contains its token with UTF-16 offsets into the input.
 Unusable terms leave the query empty or partial. A repeated valid time or
@@ -42,7 +77,8 @@ bound of every window is exclusive. Use the optional locale methods to read
 and write localized dates. Omit them for a shared ISO link.
 
 `tokenizeLine` provides the raw term and unquoted value for an editor.
-`quoteLineValue` adds filter-line quotes around one value for insertion.
+`quoteLineValue` adds filter-line quotes around one value for insertion; it
+keeps the operators in it and adds no escape for them.
 See [shell quoting](../line-quoting.md) when passing a complete line as an
 argument. The caller supplies catalogue validation, backend query mapping and
 execution. See [ADR 0026](../decisions/0026-filter-line.md).

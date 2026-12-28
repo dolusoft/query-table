@@ -8,7 +8,11 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
-The filter button tells a screen reader that its column is filtered, and a filter line keeps its source exclusion when it is written again.
+The filter button tells a screen reader that its column is filtered, and a filter line keeps its source exclusion, and a comma, `!` or `*` in a value, when it is written and read again.
+
+### Added
+
+- Inside a quoted value of a filter line, `\,`, `\!` and `\*` are the characters themselves: `message:"Login failed\, user admin"` is one value, and `source:"Edge\, West"` one source. Text outside quotes and the filter inputs of the table are unchanged. [Filter line guide](docs/guide/filter-line.md#a-comma--or--in-a-value) · [ADR 0027](docs/decisions/0027-line-escape.md).
 
 ### Changed
 
@@ -17,12 +21,15 @@ The filter button tells a screen reader that its column is filtered, and a filte
 ### Fixed
 
 - `formatLine` of `@dolusoft/query-protocol/line` dropped the excluded sources of a query that also names included ones, so `source:c source:!a` was written back as `source:c`. It now writes both terms, the included sources first ([ADR 0026](docs/decisions/0026-filter-line.md#amendment-formatting-keeps-the-source-exclusion-2026-12-28)).
+- `formatLine` wrote a text value or a source name with a comma, a leading `!` or an outer `*` so that it read back as another filter: `Equal` `*.exe` came back as `EndsWith` `.exe`. It now escapes such a value, `message:"\*.exe"`. A line that already read back the same is written as before ([ADR 0027](docs/decisions/0027-line-escape.md)).
 
 ### Upgrade notes
 
 - The name and tooltip of the filter button of a filtered column change with the default labels. A test that finds the button by its full name (`Filter options for Name`) needs the new text while the column is filtered.
 - With your own `labels.filterOptions`: a function that takes the column alone still works and type-checks, but does not say the state. Take the second argument to say it. Code that calls `filterOptions` with the column alone needs no change.
 - `formatLine` can write two `source:` terms. Code that reads the written line itself, instead of with `parseLine`, must accept the second one; a query with both `sources` and `notSources` keeps its exclusion in the text.
+- A quoted filter-line value typed by hand that already holds `\,`, `\!` or `\*` changes its meaning: the character was an operator and is now text. `formatLine` never wrote such a value. `parseLine` of 3.25.0 reads a line with an escape as if the backslash were not there, so upgrade the reader of a shared line together with its writer. Code that splits `LineTerm.value` itself does not see the escapes: read the names and rules from `parseLine`.
+- The conformance suite moves to `revision` 4 with the line cases L16 to L20.
 
 ## [3.25.0] - 2026-11-30
 
