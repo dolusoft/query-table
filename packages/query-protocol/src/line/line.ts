@@ -127,7 +127,8 @@ export function formatLine(query: LineQuery, list: LineList): string {
   if (keys.includes('source')) {
     if (query.sources.length > 0) {
       terms.push(`source:${quoteLineValue(query.sources.join(','))}`)
-    } else if (query.notSources?.length) {
+    }
+    if (query.notSources?.length) {
       terms.push(`source:${quoteLineValue(`!${query.notSources.join(',')}`)}`)
     }
   }

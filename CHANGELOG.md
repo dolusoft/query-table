@@ -8,16 +8,21 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
-The filter button tells a screen reader that its column is filtered.
+The filter button tells a screen reader that its column is filtered, and a filter line keeps its source exclusion when it is written again.
 
 ### Changed
 
 - `labels.filterOptions` also receives whether the column is filtered, `(column, filtered?) => string`, and its default ends with `, filtered` while it is: `Filter options for Name, filtered`. Until now only `data-filtered` and the filled icon showed the state, which a screen reader does not read. The text is the button's `aria-label` and `title` ([C-34](contract/rules.md#c-34-filter-menu-slot), [C-44](contract/rules.md#c-44-labels)).
 
+### Fixed
+
+- `formatLine` of `@dolusoft/query-protocol/line` dropped the excluded sources of a query that also names included ones, so `source:c source:!a` was written back as `source:c`. It now writes both terms, the included sources first ([ADR 0026](docs/decisions/0026-filter-line.md#amendment-formatting-keeps-the-source-exclusion-2026-12-28)).
+
 ### Upgrade notes
 
 - The name and tooltip of the filter button of a filtered column change with the default labels. A test that finds the button by its full name (`Filter options for Name`) needs the new text while the column is filtered.
 - With your own `labels.filterOptions`: a function that takes the column alone still works and type-checks, but does not say the state. Take the second argument to say it. Code that calls `filterOptions` with the column alone needs no change.
+- `formatLine` can write two `source:` terms. Code that reads the written line itself, instead of with `parseLine`, must accept the second one; a query with both `sources` and `notSources` keeps its exclusion in the text.
 
 ## [3.25.0] - 2026-11-30
 
