@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type { TableLabels } from '../contract'
 import { resolveLabels } from './labels'
@@ -49,5 +49,15 @@ describe('C-44 Labels', () => {
     expect(labels.filterInput('Yaş')).toBe('Yaş filtresi')
     expect(labels.filterInputFrom('Yaş')).toBe('Filter Yaş from')
     expect(labels.filterInputTo('Yaş')).toBe('Filter Yaş to')
+  })
+
+  // `pnpm typecheck` runs over this file: `filtered` (3.26) stays optional.
+  it('keeps the call and the function of filterOptions with the column alone', () => {
+    type FilterOptions = TableLabels['filterOptions']
+    expectTypeOf<FilterOptions>().toBeCallableWith('Name')
+    expectTypeOf<FilterOptions>().toBeCallableWith('Name', true)
+    expectTypeOf<(column: string) => string>().toExtend<FilterOptions>()
+    const labels: TableLabels = resolveLabels(undefined)
+    expect(labels.filterOptions('Name')).toBe('Filter options for Name')
   })
 })

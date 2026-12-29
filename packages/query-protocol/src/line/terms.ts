@@ -68,10 +68,41 @@ export function tokenizeLine(text: string): LineTerm[] {
   return terms
 }
 
+/**
+ * Inside the line module an escaped `,`, `!` or `*` is held as a mark, so the
+ * grammar does not read it as an operator. A mark is the character moved by this
+ * offset, onto a Unicode noncharacter (U+FDDC, U+FDD1, U+FDDA): those are
+ * reserved for internal use and stand for no text.
+ */
+const MARK_OFFSET = 0xfdb0
+
+export const markOf = (char: string): string =>
+  String.fromCharCode(char.charCodeAt(0) + MARK_OFFSET)
+
+/** `text` with its marks as the characters they stand for. */
+export const unmark = (text: string): string =>
+  text.replace(/[\uFDD1\uFDDA\uFDDC]/g, mark =>
+    String.fromCharCode(mark.charCodeAt(0) - MARK_OFFSET)
+  )
+
+/** The value of a term with `\,`, `\!` and `\*` inside quotes as marks (ADR 0027). */
+export function markedValue(term: LineTerm): string {
+  const written = term.raw.slice(term.key.length + 1)
+  return written.startsWith('"')
+    ? written
+        .slice(1, -1)
+        .replace(/\\(.)/gs, (_, char: string) => char.replace(/[,!*]/g, markOf))
+    : written
+}
+
 /** A value as the line writes it: quoted when it would not survive the split on whitespace. */
 export function quoteLineValue(value: string): string {
-  if (value !== '' && !/[\s"\\]/.test(value)) {
-    return value
-  }
-  return `"${value.replace(/[\\"]/g, char => `\\${char}`)}"`
+  // A mark is written as the escape it stands for.
+  const escaped = value.replace(
+    /[\\"\uFDD1\uFDDA\uFDDC]/g,
+    char => `\\${unmark(char)}`
+  )
+  return value !== '' && value === escaped && !/\s/.test(value)
+    ? value
+    : `"${escaped}"`
 }

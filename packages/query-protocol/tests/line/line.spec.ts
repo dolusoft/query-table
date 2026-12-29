@@ -286,8 +286,27 @@ describe('source:! — every source but', () => {
       'missing-value'
     ])
     expect(format({ notSources: ['a', 'b'] })).toBe('source:!a,b')
-    // Named sources win over the left-out ones when a state holds both.
-    expect(format({ sources: ['c'], notSources: ['a'] })).toBe('source:c')
+  })
+
+  it('writes named and left-out sources as two terms, the named ones first', () => {
+    expect(format({ sources: ['c'], notSources: ['a'] })).toBe(
+      'source:c source:!a'
+    )
+  })
+
+  it.each([
+    ['source:c source:!a', 'source:c source:!a'],
+    ['source:!a source:c', 'source:c source:!a'],
+    [
+      'source:"Ana Bina,c" source:"!Edge 1,b" type:firewall',
+      'source:"Ana Bina,c" source:"!Edge 1,b" type:firewall'
+    ]
+  ])('keeps the exclusion of %s through parse and format', (text, expected) => {
+    const { query, problems } = parse(text)
+    expect(problems).toEqual([])
+    const line = format(query)
+    expect(line).toBe(expected)
+    expect(parse(line).query).toEqual(query)
   })
 })
 

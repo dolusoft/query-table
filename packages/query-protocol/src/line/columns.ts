@@ -1,9 +1,9 @@
 import { columnTypeOf } from '../grammar/column-type'
 import { draftFromRules, rulesFromDraft, textOf } from '../grammar/draft'
 import { parseFilterInput } from '../grammar/parse-filter-input'
-import { serializeFilterRules } from '../grammar/shortcuts'
-import type { FilterRule } from '../protocol/types'
-import { quoteLineValue } from './terms'
+import { parseShortcuts, serializeFilterRules } from '../grammar/shortcuts'
+import type { ColumnType, FilterRule } from '../protocol/types'
+import { markOf, quoteLineValue, unmark } from './terms'
 import type { LineColumn, LineKey } from './types'
 
 const COMPARISONS = [
@@ -36,7 +36,8 @@ export function rulesForColumn(
     }
   }
   if (column.filterConditions?.includes('Between')) {
-    const bounds = value.split('..')
+    // The comma, `!` and `*` are no operators in a bound.
+    const bounds = unmark(value).split('..')
     if (bounds.length === 2) {
       return rulesFromDraft(column, {
         text: bounds[0],
@@ -59,6 +60,23 @@ export function rulesForColumn(
     }
   }
   return parseFilterInput(value, column, null)
+}
+
+/**
+ * A rule's value with its operator. In a text value that would read back as
+ * another rule, every `,`, `!` and `*` is marked as literal (ADR 0027).
+ */
+function valueText(type: ColumnType, rule: FilterRule): string {
+  const { condition } = rule
+  const value = textOf(rule.value)
+  const write = (text: string) =>
+    serializeFilterRules([{ condition, value: text }])
+  const text = write(value)
+  const [read] = parseShortcuts(text, condition)
+  return type !== 'string' ||
+    (read?.value === value && read.condition === condition)
+    ? text
+    : write(value.replace(/[,!*]/g, markOf))
 }
 
 export function columnTerms(
@@ -111,7 +129,7 @@ export function columnTerms(
       if (column.filterConditions?.includes(rule.condition)) {
         flushPlain()
         terms.push(
-          `${field}:${quoteLineValue(comparison[0] + textOf(rule.value))}`
+          `${field}:${quoteLineValue(comparison[0] + valueText(type, rule))}`
         )
       }
       continue
@@ -123,11 +141,7 @@ export function columnTerms(
     ) {
       flushPlain()
     }
-    plain.push(
-      serializeFilterRules([
-        { condition: rule.condition, value: textOf(rule.value) }
-      ])
-    )
+    plain.push(valueText(type, rule))
     previousNegated = negated
   }
   flushPlain()

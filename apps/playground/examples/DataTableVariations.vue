@@ -176,7 +176,8 @@ const turkish: Partial<TableLabels> = {
   filterInput: column => `${column} filtresi`,
   filterInputFrom: column => `${column} filtresi, başlangıç`,
   filterInputTo: column => `${column} filtresi, bitiş`,
-  filterOptions: column => `${column} filtre seçenekleri`,
+  filterOptions: (column, filtered) =>
+    `${column} filtre seçenekleri${filtered ? ', filtreli' : ''}`,
   resizeColumn: column => `${column} genişliği`,
   moveColumn: column => `${column} sütununu taşı`,
   filterCondition: condition => conditionNames[condition],

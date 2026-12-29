@@ -98,7 +98,7 @@ describe('C-131 Icon slots [own]', () => {
       'false'
     )
     expect(button('name').attributes('aria-label')).toBe(
-      'Filter options for Name'
+      'Filter options for Name, filtered'
     )
   })
 

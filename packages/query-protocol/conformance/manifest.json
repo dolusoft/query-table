@@ -1,7 +1,7 @@
 {
   "fixtureFormat": 1,
   "suite": "query-local-conformance",
-  "revision": 3,
+  "revision": 4,
   "profiles": [
     "tr-1",
     "tr-2"
@@ -77,8 +77,8 @@
   "lineFiles": [
     {
       "path": "line-grammar.json",
-      "executions": 15,
-      "sha256": "ccb8b9eeee72b843c20d7b1d9066f5e5cf1847ffd075a9682ececc3b31295113"
+      "executions": 20,
+      "sha256": "754ed6b75a83f150a129adc1d173ef6a7566bbb5f2f7d11c748e2dfec881d650"
     }
   ]
 }

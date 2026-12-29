@@ -1,6 +1,12 @@
 import type { FilterRule } from '../protocol/types'
 import { columnTerms, rulesForColumn } from './columns'
-import { quoteLineValue, tokenizeLine } from './terms'
+import {
+  markedValue,
+  markOf,
+  quoteLineValue,
+  tokenizeLine,
+  unmark
+} from './terms'
 import { formatTime, parseTime } from './time'
 import type {
   LineKey,
@@ -40,10 +46,11 @@ export function parseLine(text: string, list: LineList): ParsedLine {
     const reserved = keys.has(term.key) ? (term.key as LineKey) : undefined
     switch (reserved) {
       case 'source': {
-        const negated = term.value.startsWith('!')
-        const names = (negated ? term.value.slice(1) : term.value)
+        const value = markedValue(term)
+        const negated = value.startsWith('!')
+        const names = (negated ? value.slice(1) : value)
           .split(',')
-          .map(name => name.trim())
+          .map(name => unmark(name).trim())
           .filter(Boolean)
         if (names.length === 0) {
           report(term, negated ? 'missing-value' : 'bad-value')
@@ -106,11 +113,14 @@ export function parseLine(text: string, list: LineList): ParsedLine {
         } else if (column.filterable === false) {
           report(term, 'not-filterable')
         } else {
-          const rules = rulesForColumn(column, term.value)
+          const rules = rulesForColumn(column, markedValue(term))
           if (rules.length === 0) {
             report(term, 'bad-value')
           }
           for (const rule of rules) {
+            if (typeof rule.value === 'string') {
+              rule.value = unmark(rule.value)
+            }
             query.filters.push(rule)
           }
         }
@@ -120,15 +130,22 @@ export function parseLine(text: string, list: LineList): ParsedLine {
   return { query, terms, problems }
 }
 
+/** A `source:` term. A comma in a name, or a `!` before the first one, is literal. */
+const sourceTerm = (names: readonly string[], negated: boolean): string => {
+  const text = names.map(name => name.replace(/,/g, markOf)).join(',')
+  return `source:${quoteLineValue(negated ? `!${text}` : text.replace(/^!/, markOf))}`
+}
+
 /** Write the declared keys, then columns in first-occurrence order. */
 export function formatLine(query: LineQuery, list: LineList): string {
   const terms: string[] = []
   const keys = list.reservedKeys
   if (keys.includes('source')) {
     if (query.sources.length > 0) {
-      terms.push(`source:${quoteLineValue(query.sources.join(','))}`)
-    } else if (query.notSources?.length) {
-      terms.push(`source:${quoteLineValue(`!${query.notSources.join(',')}`)}`)
+      terms.push(sourceTerm(query.sources, false))
+    }
+    if (query.notSources?.length) {
+      terms.push(sourceTerm(query.notSources, true))
     }
   }
   if (query.time && list.timeReader && keys.includes('time')) {

@@ -7,21 +7,10 @@ import {
 } from 'vue'
 
 import type { Column } from '../contract'
+import { isDevelopment, warn } from '../core/dev-warning'
 import { baseAt, divideRoom, type GrowingColumn } from './grow-shares'
 import { styleSwap } from './measure-widths'
 import { limitOf, minWidthOf } from './use-column-resize'
-
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
-
-// A try/catch keeps the constant replacement in production builds.
-const isDevelopment = (): boolean => {
-  try {
-    return process.env.NODE_ENV !== 'production'
-  } catch {
-    return true
-  }
-}
 
 export interface GrowingColumnsOptions {
   /** With the header only: the shares are drawn on its cells (K321-6). */
@@ -287,9 +276,8 @@ export const useGrowingColumns = (options: GrowingColumnsOptions) => {
         clear()
         if (!options.autoWidth() && !warned && isDevelopment()) {
           warned = true
-          // oxlint-disable-next-line no-console -- development-only warning to the library user
-          console.warn(
-            '[QueryTable] `grow`: a visible column that does not grow has no `width`, so the room is not divided. Give that column a `width` or turn `autoWidth` on (C-132).'
+          warn(
+            '`grow`: a visible column that does not grow has no `width`, so the room is not divided. Give that column a `width` or turn `autoWidth` on (C-132).'
           )
         }
         return

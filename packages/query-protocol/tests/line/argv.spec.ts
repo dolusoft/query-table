@@ -17,7 +17,8 @@ const samples = [
   'srcip:10.0.0.* no:user',
   'source:!Edge-A,Edge-B time:2026-10-28T08:00..2026-10-28T12:00',
   `message:"disk full" user:"O'Brien"`,
-  String.raw`message:"a \"b\" in C:\\Logs" user:"O'Brien"`
+  String.raw`message:"a \"b\" in C:\\Logs" user:"O'Brien"`,
+  String.raw`message:"Login failed\, user admin" source:"\!lab"`
 ]
 
 const run = (

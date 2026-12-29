@@ -13,9 +13,7 @@ import {
 } from 'vue'
 
 import type { InfiniteOptions } from '../contract'
-
-// Replaced by the consumer's bundler, just as in Vue's esm-bundler build.
-declare const process: { env: { NODE_ENV?: string } }
+import { warn } from '../core/dev-warning'
 
 export interface LoadMoreOptions {
   infinite: () => boolean | InfiniteOptions | undefined
@@ -133,17 +131,7 @@ export const useLoadMore = (o: LoadMoreOptions) => {
   watchEffect(() => {
     if (!warned && o.infinite() && o.rowKey() === undefined) {
       warned = true
-      try {
-        if (process.env.NODE_ENV === 'production') {
-          return
-        }
-      } catch {
-        // No `process`: a development build.
-      }
-      // oxlint-disable-next-line no-console -- development-only warning to the library user
-      console.warn(
-        '[QueryTable] `infinite` needs `rowKey`; it is ignored without one (C-88).'
-      )
+      warn('`infinite` needs `rowKey`; it is ignored without one (C-88).')
     }
   })
 

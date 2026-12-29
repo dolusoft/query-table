@@ -470,7 +470,7 @@ export interface TableLabels {
     filterInput: (column: string) => string;
     filterInputFrom?: (column: string) => string;
     filterInputTo?: (column: string) => string;
-    filterOptions: (column: string) => string;
+    filterOptions: (column: string, filtered?: boolean) => string;
     moveColumn: (column: string) => string;
     moveRow?: string;
     openRightPanel: string;
