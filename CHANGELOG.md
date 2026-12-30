@@ -8,6 +8,8 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+## [3.26.0] - 2026-12-29
+
 The filter button tells a screen reader that its column is filtered, and a filter line keeps its source exclusion, and a comma, `!` or `*` in a value, when it is written and read again.
 
 ### Added
@@ -558,7 +560,8 @@ The implementation moves to TanStack Table v9 and is split into three packages, 
 - Install: the three packages are GitHub Release tarballs; map `@dolusoft/query-protocol` and `@dolusoft/query-table-core` to their tarballs with `overrides` (from 3.0.1 they are on npm).
 - The full guide is [docs/guide/migration-v3.md](docs/guide/migration-v3.md).
 
-[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.25.0...HEAD
+[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.26.0...HEAD
+[3.26.0]: https://github.com/dolusoft/query-table/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/dolusoft/query-table/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/dolusoft/query-table/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/dolusoft/query-table/compare/v3.23.0...v3.24.0
