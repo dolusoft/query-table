@@ -1,6 +1,6 @@
 # 0028 Group, measure, sort and limit in the filter line
 
-Status: Accepted (2026-12-29) by Enes, who owns the query language. `group`, `measure`, `sort` and `limit` join the filter line; the alert words wait ([frontendx#4751](https://github.com/dolusoft/frontendx/issues/4751), D-03). Extends [ADR 0026](0026-filter-line.md) and needs a wording change to P4.
+Status: Accepted (2026-12-29) by Enes, who owns the query language. `group`, `measure`, `sort` and `limit` join the filter line; the alert words wait ([frontendx#4751](https://github.com/dolusoft/frontendx/issues/4751), D-03). Extends [ADR 0026](0026-filter-line.md) and needs a wording change to P4. What `limit` means is amended on 2026-12-30 (amendment below).
 
 ## Context
 
@@ -27,7 +27,7 @@ Keys, functions and column names match without case. The structured value carrie
 - `count` counts rows. `count(column)` counts the rows where the column has a value, and works only where the column offers it (point 2).
 - A bare name other than `count` is `bad-value`. That keeps the form free for named measures such as `event_count`, should they be added. A list that wants named measures can declare their names later, beside the function form.
 - **What `sort` may name.** With `group`: a grouped column or a selected measure, written as in `measure:`. `count` means the measure, also when a column has that name. Without `group`: a column the list offers for sorting.
-- **What a missing key means**, so that both consumers give one answer. No `measure` is `count`. No `sort` with a `group` is the first measure, largest first. Equal values follow the grouped columns in ascending order. No `limit` is the caller's own page size. The parser does not fill these in: the value holds what was written, so it can be written back.
+- **What a missing key means**, so that both consumers give one answer. No `measure` is `count`. No `sort` with a `group` is the first measure, largest first. Equal values follow the grouped columns in ascending order. No `limit` is the caller's own page size (amended below). The parser does not fill these in: the value holds what was written, so it can be written back.
 
 Why several measures: a screen can hold several, and its line is the text of its state. With one measure such a state could not be written as a line. Rejected: `measure:sum:bytes`, which reads as a second key; `top:10`, a second word for two keys; `sort:count desc`, which needs quotes.
 
@@ -108,7 +108,7 @@ The package refuses what is wrong on every list. The caller refuses what is wron
 | `measure` without `group`                    | package    | `needs-group`                             |
 | `sort` on something not selected             | package    | `not-selected`                            |
 | `sort` on a column in a line without `group` | package    | `not-offered`, unless the column is `sortable` |
-| `limit` without `group`                      | caller     | the package accepts it: a plain search can have a limit. A view that scrolls its rows refuses it with a reason of its own |
+| `limit` without `group`                      | caller     | the package accepts it: a plain search can have a limit. A view that scrolls its rows refuses it with a reason of its own (amended below) |
 | `group` in a live view                       | caller     | a reason of its own |
 
 These checks run after every term is read, so the order of the terms does not matter. Every term that is not applied gets one problem, its own reading first. After `group:nope`, a `measure:count` is therefore reported too.
@@ -117,7 +117,7 @@ Applying a line should not stop a live stream as a side effect, so a caller refu
 
 ### 6. What a consumer does with it
 
-- **A screen** maps the groups, measures, order and limit to the state its own controls edit, and writes that state back as a line. `limit` is the page size, so paging past it stays possible. Removing `group:` returns to the plain rows.
+- **A screen** maps the groups, measures, order and limit to the state its own controls edit, and writes that state back as a line. `limit` is the page size, so paging past it stays possible (amended below). Removing `group:` returns to the plain rows.
 - **A command line** may keep its flags and map them to the same structure. Flags avoid shell quoting for `sum(bytes)`, and a second text input would be a second validation path.
 - **The promise is tested.** A consumer with both has one test that the line and its flags give the same request. A maximum that differs between the two is a refusal with a reason, never a different answer.
 
@@ -174,3 +174,14 @@ Each row is one pull request. Adoption by a consumer follows in its own reposito
 ## Trade-off
 
 The line grows from a filter into a small query. In return one text can be shared between a screen and a terminal, and one parser says why it is refused. The cost is four more words that hide a like-named column, four more reasons to translate, and a rule for missing keys that both consumers must follow.
+
+## Amendment: `limit` is the total everywhere (2026-12-30)
+
+Point 6 made `limit` the page size on a screen. The same text then gave two answers: `limit:10` was ten rows per page there, and ten rows in all for a consumer without pages. That breaks the reason for the line, one text with one meaning. Decided by Enes ([frontendx#4751](https://github.com/dolusoft/frontendx/issues/4751#issuecomment-8218783268), D-06), before any implementation.
+
+- **`limit` is the most rows the whole result holds**, on every consumer: groups with `group`, plain rows without it. The order comes first, so `sort:-count limit:10` is the ten largest groups. A result with fewer rows is not an error.
+- **The page size is not in the line.** It stays a setting of the consumer. A screen may show the rows of a limited result in pages, but no page goes past the limit, and the total it shows is the limited one. Changing the page size does not change the line.
+- **No `limit` means the line sets no maximum.** The consumer pages or caps as it does today.
+- **`limit` without `group`** stays valid in the package. A view refuses it with a reason of its own when it cannot stop at that many rows, not because it scrolls.
+
+The grammar, the structured result, `maxLimit`, the problem reasons and the examples do not change.
