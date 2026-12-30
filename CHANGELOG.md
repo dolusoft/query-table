@@ -8,6 +8,19 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+A filter line can say what to count, per what, in which order and how many.
+
+### Added
+
+- Four reserved keys for a filter line, which a list opts into: `group:src_ip measure:sum(bytes),count sort:-count limit:10`. `parseLine` returns them as `groups`, `measures`, `sort` and `limit` of `LineQuery`, and `formatLine` writes them back. A column offers itself with `groupable`, `measures` and `sortable`; the list can state `maxGroups`, `maxMeasures` and `maxLimit`. `limit` is the most rows of the whole result, not a page size. New types: `LineMeasure`, `LineMeasureFunction` and `LineSort`; `SortDirection` is now exported from `@dolusoft/query-protocol/line` too. [Filter line guide](docs/guide/filter-line.md#group-measure-sort-and-limit) · [ADR 0028](docs/decisions/0028-line-group-keys.md).
+- Conformance suite revision 5: the line cases `L21` to `L39` for these keys.
+
+### Upgrade notes
+
+- A list that does not put the new keys in `reservedKeys` reads and writes its lines as before, and its queries do not get the new fields.
+- Two public unions are wider. `LineKey` has `group`, `measure`, `sort` and `limit`, and `LineProblemReason` has `not-offered`, `too-many`, `needs-group` and `not-selected`. Code that maps every member, for example a `Record<LineProblemReason, string>` of messages, gets a type error until it adds them. The new reasons appear only on a list that declares the new keys.
+- Once a list declares one of these keys, a column with that name can no longer be filtered in its line: `group:admins` is then read as a grouping.
+
 ## [3.26.0] - 2026-12-29
 
 The filter button tells a screen reader that its column is filtered, and a filter line keeps its source exclusion, and a comma, `!` or `*` in a value, when it is written and read again.

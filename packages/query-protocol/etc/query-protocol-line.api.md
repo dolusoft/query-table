@@ -35,19 +35,37 @@ export interface LineColumn extends FilterColumn {
     // (undocumented)
     filterable?: boolean;
     filterConditions?: readonly FilterCondition[];
+    groupable?: boolean;
+    measures?: readonly LineMeasureFunction[];
+    sortable?: boolean;
 }
 
 // @public
-export type LineKey = 'source' | 'time' | 'type' | 'no' | 'has';
+export type LineKey = 'source' | 'time' | 'type' | 'no' | 'has' | 'group' | 'measure' | 'sort' | 'limit';
 
 // @public (undocumented)
 export interface LineList {
     // (undocumented)
     columns: readonly LineColumn[];
+    maxGroups?: number;
+    maxLimit?: number;
+    maxMeasures?: number;
     // (undocumented)
     reservedKeys: readonly LineKey[];
     timeReader?: TimeReader;
 }
+
+// @public
+export type LineMeasure = {
+    function: 'count';
+    field?: string;
+} | {
+    function: Exclude<LineMeasureFunction, 'count'>;
+    field: string;
+};
+
+// @public (undocumented)
+export type LineMeasureFunction = 'count' | 'sum' | 'avg' | 'min' | 'max';
 
 // @public (undocumented)
 export type LinePeriod = 'day' | 'month' | 'year';
@@ -67,14 +85,26 @@ export interface LineProblem {
 }
 
 // @public (undocumented)
-export type LineProblemReason = 'bare-text' | 'unknown-key' | 'not-filterable' | 'bad-value' | 'missing-value' | 'unclosed-quote' | 'repeated';
+export type LineProblemReason = 'bare-text' | 'unknown-key' | 'not-filterable' | 'bad-value' | 'missing-value' | 'unclosed-quote' | 'repeated'
+/** The column exists, but the list does not offer it for this key or function. */
+| 'not-offered'
+/** More groups or measures, or a higher limit, than the list allows. */
+| 'too-many'
+/** A measure, or an order by one, without a valid `group:`. */
+| 'needs-group'
+/** With a group, an order by something that is not grouped or measured. */
+| 'not-selected';
 
 // @public (undocumented)
 export interface LineQuery {
     // (undocumented)
     filters: FilterRule[];
+    groups?: string[];
+    limit?: number;
+    measures?: LineMeasure[];
     // (undocumented)
     notSources?: string[];
+    sort?: LineSort[];
     // (undocumented)
     sources: string[];
     // (undocumented)
@@ -82,6 +112,15 @@ export interface LineQuery {
     // (undocumented)
     type: string | null;
 }
+
+// @public (undocumented)
+export type LineSort = {
+    field: string;
+    direction: SortDirection;
+} | {
+    measure: LineMeasure;
+    direction: SortDirection;
+};
 
 // @public (undocumented)
 export interface LineTerm {
@@ -167,6 +206,11 @@ export interface RangeFilterRule {
     value: FilterValue;
     value2: FilterValue;
 }
+
+// Warning: (ae-forgotten-export) The symbol "sortDirections" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type SortDirection = (typeof sortDirections)[number];
 
 // @public
 export interface TimeReader {

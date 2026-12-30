@@ -1,5 +1,6 @@
 import type { FilterRule } from '../protocol/types'
 import { columnTerms, rulesForColumn } from './columns'
+import { groupingTerms, readGrouping, type GroupingKey } from './grouping'
 import {
   markedValue,
   markOf,
@@ -28,6 +29,12 @@ export function parseLine(text: string, list: LineList): ParsedLine {
   const keys = new Set<string>(list.reservedKeys)
   const { timeReader } = list
   let nowMs: number | undefined
+  const grouping: Record<GroupingKey, LineTerm[]> = {
+    group: [],
+    measure: [],
+    sort: [],
+    limit: []
+  }
 
   for (const term of terms) {
     if (term.key === '') {
@@ -86,6 +93,12 @@ export function parseLine(text: string, list: LineList): ParsedLine {
         }
         query.type = term.value
         break
+      case 'group':
+      case 'measure':
+      case 'sort':
+      case 'limit':
+        grouping[reserved].push(term)
+        break
       case 'no':
       case 'has': {
         const field = term.value.toLowerCase()
@@ -127,6 +140,8 @@ export function parseLine(text: string, list: LineList): ParsedLine {
       }
     }
   }
+  readGrouping(grouping, list, query, report)
+  problems.sort((a, b) => a.term.start - b.term.start)
   return { query, terms, problems }
 }
 
@@ -136,7 +151,7 @@ const sourceTerm = (names: readonly string[], negated: boolean): string => {
   return `source:${quoteLineValue(negated ? `!${text}` : text.replace(/^!/, markOf))}`
 }
 
-/** Write the declared keys, then columns in first-occurrence order. */
+/** Write the declared keys, then columns in first-occurrence order, then the grouping. */
 export function formatLine(query: LineQuery, list: LineList): string {
   const terms: string[] = []
   const keys = list.reservedKeys
@@ -178,5 +193,5 @@ export function formatLine(query: LineQuery, list: LineList): string {
       terms.push(...columnTerms(column, rules, keys))
     }
   }
-  return terms.join(' ')
+  return [...terms, ...groupingTerms(query, list)].join(' ')
 }

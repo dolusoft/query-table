@@ -522,7 +522,7 @@ describe('C-79 The conformance suite ships [own]', () => {
     expect(validateManifest(manifest)).toBe(true)
     expect(manifest.fixtureFormat).toBe(1)
     expect(manifest.suite).toBe('query-local-conformance')
-    expect(manifest.revision).toBe(4)
+    expect(manifest.revision).toBe(5)
     expect(manifest.profiles).toEqual(['tr-1', 'tr-2'])
     expect(manifest.files.length).toBeGreaterThan(0)
     for (const { doc } of suite.files) {
