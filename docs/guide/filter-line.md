@@ -68,6 +68,56 @@ such as `>=5` or `1..2` on a column that offers that comparison or `Between`.
 [ADR 0027](../decisions/0027-line-escape.md) lists these limits. The filter
 inputs of the table have no escape.
 
+## One condition per term
+
+A list with `grammar: 2` keeps the terms apart. The query then has `where`,
+with one condition per term, and `filters` stays empty:
+
+```ts
+const events = {
+  grammar: 2,
+  reservedKeys: ['no'],
+  columns: [
+    { field: 'user' },
+    {
+      field: 'port',
+      type: 'integer',
+      filterConditions: ['GreaterThan', 'LessThan']
+    }
+  ]
+} satisfies LineList
+
+const { query } = parseLine('user:ali,veli port:>80 port:<443', events)
+// where: [
+//   { rules: [Equal ali, Equal veli] },
+//   { rules: [GreaterThan 80] },
+//   { rules: [LessThan 443] }
+// ]
+```
+
+- **Conditions combine with AND**, on one column too. No condition replaces
+  another.
+- **A comma is OR** inside a condition, or "none of these" when every value has
+  `!`. A list that mixes the two is `bad-value`.
+- **A bare value is `Equal`** on every column, whatever its
+  `filterDefaultCondition`. Contains is `user:*ali*`.
+- `bool`, `date` and `datetime` columns take a list and `!`, as numbers do:
+  `active:true,false`, `day:!2026-01-01`.
+
+`formatLine` writes `where` in its order, one term per condition, and does not
+read `filters`. It leaves out a condition that no one term can say, such as a
+null check together with a value, or two ranges. When you build conditions
+yourself, read the written line back to see whether one is missing, and tell the
+user.
+
+Rules stored as a flat list have no such boundaries. Turn them into conditions
+in the way you evaluated them: rules of one column were alternatives
+([C-17](../../contract/rules.md#c-17-several-rules-for-one-field)), so
+`{ rules }` with all of them is one condition.
+
+A list without `grammar` reads and writes its lines as before.
+[ADR 0030](../decisions/0030-line-conditions.md) has the reasons and the limits.
+
 ## Group, measure, sort and limit
 
 A list can also let its line say what to count, per what, in which order and

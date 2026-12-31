@@ -16,6 +16,7 @@ export { formatLine, parseLine } from './line'
 export { quoteLineValue, tokenizeLine } from './terms'
 export type {
   LineColumn,
+  LineCondition,
   LineKey,
   LineList,
   LineMeasure,

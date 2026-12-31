@@ -44,7 +44,7 @@ interface LineQuery {
 ```
 
 - **Conditions combine with AND**, on the same column too. `port:>80 port:<443` is both bounds, and `app:a app:b` is both values. No condition replaces another.
-- **Inside a condition**, all rules are positive and combine with OR, or all are negative and combine with AND ("none of these"). A term that mixes them, `app:a,!b`, is `bad-value`, as it already is for numbers.
+- **Inside a condition**, all rules are positive and combine with OR, or all are negative and combine with AND ("none of these"). A term that mixes them, `app:a,!b`, is `bad-value`, as it already is for numbers. So is a text list with a value that says nothing, `app:a,*`: the value was dropped without a message before.
 - `no:` and `has:` are a condition with one rule.
 - `where` holds the conditions in text order, and is absent when the line has none. `filters` is `[]` on such a list: two copies of the same conditions could disagree after a caller changes one.
 
