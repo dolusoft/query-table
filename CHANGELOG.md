@@ -16,6 +16,11 @@ A row can carry attributes of the consumer's own, and a record can have a second
 - `details-<field>` slots: with one of them every data row is followed by a `tr.qt-details-row`, always open, whose cells follow the columns. `Column.spanDetails` lets a column's cell cover both rows. It works with a virtual body, pinned rows and columns, `subtable` and `DataTable` ([C-135](contract/rules.md#c-135-details-row), [ADR 0029](docs/decisions/0029-record-hooks.md)).
 - The reference skin draws a row and its details row as one record.
 
+### Fixed
+
+- A virtual table keeps its drawn rows while it is hidden (a tab that is not shown, `KeepAlive`). It measured the hidden rows as 0 tall and came back scrolled far down the list ([C-85](contract/rules.md#c-85-scroll-element)).
+- `scrollToIndex` draws its row while the browser tab is in the background ([C-85](contract/rules.md#c-85-scroll-element)).
+
 ### Upgrade notes
 
 - Additive: no change is needed to upgrade. A table without `rowAttributes` and without a `details-<field>` slot draws as in 3.27.
