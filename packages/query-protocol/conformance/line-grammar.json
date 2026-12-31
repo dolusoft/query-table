@@ -191,6 +191,44 @@
           "type": "date"
         }
       ]
+    },
+    "words": {
+      "grammar": 2,
+      "reservedKeys": [
+        "source",
+        "no"
+      ],
+      "columns": [
+        {
+          "field": "title",
+          "type": "string"
+        },
+        {
+          "field": "source",
+          "type": "string"
+        },
+        {
+          "field": "window",
+          "type": "string"
+        },
+        {
+          "field": "user",
+          "type": "string"
+        },
+        {
+          "field": "Client Name",
+          "type": "string"
+        }
+      ],
+      "words": [
+        {
+          "name": "title",
+          "offered": true
+        },
+        {
+          "name": "read"
+        }
+      ]
     }
   },
   "cases": [
@@ -1937,6 +1975,422 @@
               "raw": "port:>80,<443",
               "start": 0,
               "end": 13
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L55",
+      "title": "a word of the list has one text",
+      "text": "title:\"Failed, last day\"",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "words": {
+            "title": "Failed, last day"
+          }
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L56",
+      "title": "a quoted name is a column",
+      "text": "\"title\":x",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "title",
+                  "condition": "Equal",
+                  "value": "x"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L57",
+      "title": "a word and a column of the same name stand in one line",
+      "text": "title:a \"title\":b",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "words": {
+            "title": "a"
+          },
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "title",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L58",
+      "title": "the last text of a word counts",
+      "text": "title:a TITLE:b",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "words": {
+            "title": "b"
+          }
+        },
+        "problems": [
+          {
+            "reason": "repeated",
+            "term": {
+              "key": "title",
+              "value": "b",
+              "raw": "TITLE:b",
+              "start": 8,
+              "end": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L59",
+      "title": "a word needs a value",
+      "text": "title:",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "missing-value",
+            "term": {
+              "key": "title",
+              "value": "",
+              "raw": "title:",
+              "start": 0,
+              "end": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L60",
+      "title": "a word the list does not take is refused",
+      "text": "read:logins user:a",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "user",
+                  "condition": "Equal",
+                  "value": "a"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": [
+          {
+            "reason": "not-here",
+            "term": {
+              "key": "read",
+              "value": "logins",
+              "raw": "read:logins",
+              "start": 0,
+              "end": 11
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L61",
+      "title": "a key of the language is a word on every list",
+      "text": "group:a",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "not-here",
+            "term": {
+              "key": "group",
+              "value": "a",
+              "raw": "group:a",
+              "start": 0,
+              "end": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L62",
+      "title": "a name kept for a later key is a word, also when a column has it",
+      "text": "window:x",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "not-here",
+            "term": {
+              "key": "window",
+              "value": "x",
+              "raw": "window:x",
+              "start": 0,
+              "end": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L63",
+      "title": "a quoted name reaches a column behind a word",
+      "text": "\"window\":x",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "window",
+                  "condition": "Equal",
+                  "value": "x"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L64",
+      "title": "a quoted name can hold a space",
+      "text": "\"Client Name\":a,b",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "Client Name",
+                  "condition": "Equal",
+                  "value": "a"
+                },
+                {
+                  "field": "Client Name",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L65",
+      "title": "a quoted name is no key of the language",
+      "text": "\"source\":x source:edge-1",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [
+            "edge-1"
+          ],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "source",
+                  "condition": "Equal",
+                  "value": "x"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L66",
+      "title": "a name in a value is a column",
+      "text": "no:source",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "source",
+                  "condition": "IsNull"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L67",
+      "title": "quotes around an ordinary name change nothing",
+      "text": "\"user\":a",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "user",
+                  "condition": "Equal",
+                  "value": "a"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L68",
+      "title": "a quoted name the list does not have is unknown",
+      "text": "\"nope\":x",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "nope",
+              "quotedKey": true,
+              "value": "x",
+              "raw": "\"nope\":x",
+              "start": 0,
+              "end": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L69",
+      "title": "the colon follows the quote directly",
+      "text": "\"title\" :x",
+      "list": "words",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bare-text",
+            "term": {
+              "key": "",
+              "value": "title",
+              "raw": "\"title\"",
+              "start": 0,
+              "end": 7
+            }
+          },
+          {
+            "reason": "bare-text",
+            "term": {
+              "key": "",
+              "value": ":x",
+              "raw": ":x",
+              "start": 8,
+              "end": 10
             }
           }
         ]
