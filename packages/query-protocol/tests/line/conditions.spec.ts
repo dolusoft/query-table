@@ -205,10 +205,6 @@ describe('a line of grammar 2 (ADR 0030)', () => {
       'a column the list does not have',
       [{ field: 'other', condition: 'Equal', value: 'a' }]
     ],
-    [
-      'a column behind a reserved key',
-      [{ field: 'source', condition: 'Equal', value: 'a' }]
-    ],
     ['no rule', []]
   ])('leaves out %s whole', (_, rules) => {
     const kept: LineCondition = {

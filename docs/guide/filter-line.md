@@ -30,7 +30,8 @@ const text = formatLine(query, list)
 Available reserved keys are `source` (inclusion or exclusion), `time`, `type`,
 `no` (null), `has` (non-null), and `group`, `measure`, `sort` and `limit`
 ([below](#group-measure-sort-and-limit)). An enabled reserved key takes precedence over
-a column with the same name. Other column keys are matched case-insensitively,
+a column with the same name; with `grammar: 2` every word does
+([below](#words-of-a-list-and-quoted-column-names)). Other column keys are matched case-insensitively,
 and the structured rule carries the declared field spelling. Comparisons and
 `..` ranges use the conditions offered by the column. Use decimal notation
 for numbers, including numbers in lists and range bounds.
@@ -117,6 +118,39 @@ in the way you evaluated them: rules of one column were alternatives
 
 A list without `grammar` reads and writes its lines as before.
 [ADR 0030](../decisions/0030-line-conditions.md) has the reasons and the limits.
+
+### Words of a list, and quoted column names
+
+A list with `grammar: 2` can add words of its own. Keep one list of all your
+words, and mark the ones each place takes:
+
+```ts
+const widget = {
+  grammar: 2,
+  reservedKeys: ['source'],
+  columns: [{ field: 'title' }, { field: 'Client Name' }],
+  words: [{ name: 'title', offered: true }, { name: 'read' }]
+} satisfies LineList
+
+parseLine('title:"Failed, last day" "title":x', widget).query
+// words: { title: 'Failed, last day' }
+// where: [{ rules: [Equal x on the column title] }]
+```
+
+- **A word has one text.** `,`, `!` and `*` are ordinary characters in it. You
+  give the text its meaning and check it.
+- **A word is never a column.** One the list does not take is refused as
+  `not-here`, also when a column has that name. This holds for the words you
+  declare, for every reserved key, declared or not, and for the names kept for
+  later keys: `nonempty`, `alert`, `window`, `cooldown` and `threshold`.
+- **A quoted name is always a column**: `"title":x`, and `"Client Name":x` for a
+  name with a space. The colon follows the quote directly. `formatLine` adds the
+  quotes where a name needs them.
+- **A name in a value is a column already**: `no:title`, `group:title`.
+
+When a refused word is also a column of the list, offer the quoted form. Pass
+`{ grammar: 2 }` to `tokenizeLine` in an editor; `quotedKey` marks such a term.
+[ADR 0031](../decisions/0031-line-words.md) has the reasons.
 
 ## Group, measure, sort and limit
 

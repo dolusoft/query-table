@@ -17,7 +17,8 @@
     "3.24.1 (#263, C-16, 2026-11-26): core 19499 B (+160 B over the 19339 B of 3.24.0). A number or integer filter input reads decimal notation only (+49 B), and a number shown in an input is written in decimal notation so that its text reads back (+111 B). It is over the 19482 B budget and 1 B under the 19500 B ceiling, so the ceiling is raised as #171 proposed, measure x 1.05 rounded up to the next 500 B, 20500 B (K7: size is not a blocker). Budget set to measure plus 5%. protocol 2259 B and filter-input 13278 B stay within their budgets.",
     "ADR 0026: first measurement of protocol-line, 4735 B gzip for parse, format, tokenize and value quoting. Budget is the measurement plus 5%, with a 5000 B ceiling. Existing fixture budgets and ceilings stand.",
     "3.27.0 (ADR 0028, 2026-12-30): protocol-line 5993 B (+1258 B over the 4735 B of ADR 0026, the escapes of 3.26 included). The keys `group`, `measure`, `sort` and `limit`: reading them against what the list offers, the checks between them once the whole line is read, and writing them back. Budget set to measure plus 5%; it is over its 5000 B ceiling, raised to measure x 1.05 rounded up to the next 500 B (K7): 6500 B. The other fixtures do not import /line and stay in their budgets.",
-    "ADR 0030 (2026-12-31): protocol-line 6349 B (+356 B over the 5993 B of 3.27.0). The conditions of `grammar: 2`: lists and `!` for bool, date and datetime, the check that a list is all positive or all negative, and reading a written term back so that a condition without a one-term form is left out whole. Measure plus 5% would pass the ceiling, so the budget is set to the ceiling, which is unchanged: 6500 B. The other fixtures do not import /line and stay in their budgets."
+    "ADR 0030 (2026-12-31): protocol-line 6349 B (+356 B over the 5993 B of 3.27.0). The conditions of `grammar: 2`: lists and `!` for bool, date and datetime, the check that a list is all positive or all negative, and reading a written term back so that a condition without a one-term form is left out whole. Measure plus 5% would pass the ceiling, so the budget is set to the ceiling, which is unchanged: 6500 B. The other fixtures do not import /line and stay in their budgets.",
+    "ADR 0031 (2026-12-31): protocol-line 6692 B (+343 B over the 6349 B of ADR 0030). The words of a list, the names that are words on every list, and column names in quotes, read and written. It is over its 6500 B ceiling, which that record allows to be raised once, to 7000 B at most. Measure plus 5% would pass that too, so budget and ceiling are both 7000 B. The other fixtures do not import /line and stay in their budgets."
   ],
   "fixtures": {
     "protocol": {
@@ -31,9 +32,9 @@
       "ceilingGzipBytes": 6500
     },
     "protocol-line": {
-      "measuredGzipBytes": 6349,
-      "maxGzipBytes": 6500,
-      "ceilingGzipBytes": 6500
+      "measuredGzipBytes": 6692,
+      "maxGzipBytes": 7000,
+      "ceilingGzipBytes": 7000
     },
     "server-query": {
       "measuredGzipBytes": 13676,
