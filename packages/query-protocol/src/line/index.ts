@@ -31,6 +31,7 @@ export type {
   LineTime,
   LineTimeRange,
   LineWallClock,
+  LineWord,
   ParsedLine,
   TimeReader
 } from './types'
