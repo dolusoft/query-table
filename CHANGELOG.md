@@ -8,6 +8,18 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+A row can carry attributes of the consumer's own, and a record can have a second line under its columns.
+
+### Added
+
+- `rowAttributes`: `data-*` and `aria-*` attributes of your own on a row's `tr`, from the row and its index, for a test or an integration that has to find a record and for state your CSS reads. Other names are dropped, and an attribute the table writes itself wins. New type `RowAttributes` ([C-134](contract/rules.md#c-134-row-attributes), [ADR 0029](docs/decisions/0029-record-hooks.md)).
+- `details-<field>` slots: with one of them every data row is followed by a `tr.qt-details-row`, always open, whose cells follow the columns. `Column.spanDetails` lets a column's cell cover both rows. It works with a virtual body, pinned rows and columns, `subtable` and `DataTable` ([C-135](contract/rules.md#c-135-details-row), [ADR 0029](docs/decisions/0029-record-hooks.md)).
+- The reference skin draws a row and its details row as one record.
+
+### Upgrade notes
+
+- Additive: no change is needed to upgrade. A table without `rowAttributes` and without a `details-<field>` slot draws as in 3.27.
+
 ## [3.27.0] - 2026-12-31
 
 A filter line can say what to count, per what, in which order and how many.

@@ -22,6 +22,7 @@ Everything here is from `packages/vue/src/contract.ts` and `use-query-table.ts`;
 | `rowExpandable` | `(row, index) => boolean`, with `hasSubtable`: a row it returns `false` for has no expand button and never opens (C-98). |
 | `expandMode` | `'multiple'` (default) or `'single'`, with `hasSubtable`: `'single'` is an accordion, opening a row closes the open one and `rowExpansionChange` tells the closed row first; `expandAll()` does nothing (C-123). |
 | `rowKind` | `(row, index) => string \| null \| undefined`: written as `data-row-kind` on the row, for your CSS (a totals or "Others" row); the table takes no row class or style (C-97). |
+| `rowAttributes` | `(row, index) => RowAttributes \| null \| undefined`: your own `data-*` and `aria-*` attributes on the row's `tr` (a key a test finds it by, a mark your CSS reads); other names are dropped (C-134). |
 | `loading` | You are fetching: rows stay, `data-loading` and `aria-busy` are set, no empty state. |
 | `footerRows`, `pagination`, `labels` | Totals row, pager options, replaceable texts. `labels.filterCondition(condition, type)` names a condition: the label under a filter input and each `label` of the `filter-menu` slot's `conditions` (default: the English names of the protocol's `conditionOptions`). |
 | `virtual` | `true` or `{ rowHeight, estimateRowHeight, overscan, scrollElement, keepAnchor }`: draw only the rows in view of the scroll container (C-83). |
@@ -33,7 +34,7 @@ Everything here is from `packages/vue/src/contract.ts` and `use-query-table.ts`;
 
 Events: `update:query (query, reason)`, `update:selection`, `update:columns (columns, reason)`, `update:rowPinning`, `rowRightPanelClick`, `cellContextMenu`, `columnResize { field, width }`, `rowExpansionChange { row, rowIndex, rowKey, expanded }` (one per press of an expand button only; `expandAll`, `collapseAll`, `isExpanded`, pruning and a virtual row leaving the view emit nothing, C-122), `rowReorder { row, rowIndex, rowKey, target, place }` (one per drop or key of a row handle: put the row `before` or `after` the row whose key is `target`, C-133). The table keeps no width: write `columnResize` back to `Column.width` (`'180px'`), or the column returns to its old width; with `v-model:columns` the `update:columns` that follows does it for you.
 
-Slots: `toolbar`, `filter-menu`, `filter-datetime`, `subtable`, `empty`, `loading`, `pagination`, `load-more`, `header-<field>`, `cell-<field>`, and the icon slots `icon-sort` (`{ direction }`), `icon-filter` (`{ filled }`), `icon-clear-all`, `icon-reorder`, `icon-expand` (`{ expanded }`), `icon-right-panel`, `icon-copy` and `icon-preview`: each replaces one built-in `svg` and nothing else, the button keeps its name from `labels`, so give your icon `aria-hidden="true"` (C-131). The pager is drawn only when you give the `pagination` slot. A `filter-menu` slot is how a filter button exists at all; its `trigger` component goes in your popover trigger.
+Slots: `toolbar`, `filter-menu`, `filter-datetime`, `subtable`, `empty`, `loading`, `pagination`, `load-more`, `header-<field>`, `cell-<field>`, `details-<field>` (a second, always open row under every record, with a cell per column; `Column.spanDetails` lets a column cover both rows, C-135), and the icon slots `icon-sort` (`{ direction }`), `icon-filter` (`{ filled }`), `icon-clear-all`, `icon-reorder`, `icon-expand` (`{ expanded }`), `icon-right-panel`, `icon-copy` and `icon-preview`: each replaces one built-in `svg` and nothing else, the button keeps its name from `labels`, so give your icon `aria-hidden="true"` (C-131). The pager is drawn only when you give the `pagination` slot. A `filter-menu` slot is how a filter button exists at all; its `trigger` component goes in your popover trigger.
 
 Template ref methods: `focusFilter(field)`, `expandAll()`, `collapseAll()`, `flushPendingFilters()`, `scrollToIndex(index, { align })`, `loadMore()`.
 
@@ -136,7 +137,7 @@ const cursors = ref<PageCursors>({ next: null, prev: null })
 </div>
 ```
 
-- `virtual` draws the rows in view and `overscan` more (default 10) between two `tr.qt-virtual-spacer` rows that carry an inline `height`. A row and its open subtable row are one item. `data-row-index` and the slots' `rowIndex` stay the index in `rows`. Pinned rows are always drawn (C-83).
+- `virtual` draws the rows in view and `overscan` more (default 10) between two `tr.qt-virtual-spacer` rows that carry an inline `height`. A row, its details row and its open subtable row are one item. `data-row-index` and the slots' `rowIndex` stay the index in `rows`. Pinned rows are always drawn (C-83).
 - Heights are measured per key unless `rowHeight` is given; the table moves the scroll position so rows in view do not jump (C-84).
 - `keepAnchor` (with `rowKey`): rows that come in above the view (polling, live rows) leave the first row in view where it is; at the top the new rows show (C-119).
 - The scroll container is `scrollElement()`, else the nearest scrolling ancestor, else the window. Set `table-layout: fixed` or widths on every column; a development build warns otherwise (C-85).

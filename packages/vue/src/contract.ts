@@ -146,7 +146,22 @@ export interface Column {
   filterDefaultCondition?: FilterCondition
   /** Allow sorting by this column (needs table `sortable`). Defaults to `true`. */
   sortable?: boolean
+  /**
+   * With a `details-<field>` slot of another column: this column's cell
+   * covers the data row and the details row under it (C-135). Defaults to
+   * `false`.
+   */
+  spanDetails?: boolean
 }
+
+/**
+ * Attributes of a row's `tr` (`rowAttributes`, C-134): `data-*` and `aria-*`
+ * names only; `undefined` writes no attribute.
+ */
+export type RowAttributes = Record<
+  `data-${string}` | `aria-${string}`,
+  string | number | undefined
+>
 
 /** One row of the totals block under the body. */
 export interface FooterRow {
@@ -303,6 +318,14 @@ export interface TableProps<
    * writes no attribute.
    */
   rowKind?: (row: T, index: number) => string | null | undefined
+  /**
+   * Attributes of your own on the row's `tr` (C-134): called with the row
+   * and its index in `rows`. Only `data-*` and `aria-*` names are written, so
+   * no class and no style; an attribute the table writes on the row itself
+   * wins. For a test or an integration that has to find a record, and for
+   * state your CSS reads (`tr[data-open]`).
+   */
+  rowAttributes?: (row: T, index: number) => RowAttributes | null | undefined
   /**
    * Group the rows (C-103): called with each row that is not pinned and its
    * index in `rows`, it returns the row's group key. A run of consecutive
@@ -918,6 +941,12 @@ export interface TableSlots<T> {
   [key: `header-${string}`]: ((props: HeaderSlotProps) => unknown) | undefined
   /** Cell content of one column: `cell-${column.field}`. */
   [key: `cell-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined
+  /**
+   * Second line of a record under one column: `details-${column.field}`
+   * (C-135). With at least one of a drawn column every data row is followed
+   * by a `tr.qt-details-row`, always open, whose cells follow the columns.
+   */
+  [key: `details-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined
 }
 
 /** What a template ref to the table exposes. */

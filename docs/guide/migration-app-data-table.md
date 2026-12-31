@@ -197,9 +197,9 @@ The table draws no toolbar, no pager and no empty-state text of its own (P13): t
 | `hoverable`, `striped` | the skin's CSS |
 | `emptyTitle`, `emptySubtitle`, `crudHints`, `filtersActive`, `loadError` | the `empty` slot: the page knows its filters, its load error and its add action |
 | `tableId` | attributes reach the table's root: `data-cy="admin-table"` |
-| `rowClass` | `rowKind`: written as `data-row-kind` for the CSS (C-97) |
+| `rowClass` | `rowKind`: written as `data-row-kind` for the CSS (C-97); more than one mark on a row, or a key to find it by: `rowAttributes` (C-134) |
 | `title`, `showTotal` | the page's markup above the table, or the `toolbar` slot |
-| `details`, `detailsStart`, `detailsEnd` | no direct counterpart; see [No counterpart yet](#no-counterpart-yet) |
+| `details`, `detailsStart`, `detailsEnd` | a `details-<field>` slot per column that has one; the page draws the labels and values in it (C-135) |
 
 ## Columns
 
@@ -213,7 +213,7 @@ The table draws no toolbar, no pager and no empty-state text of its own (P13): t
 | `minWidth` (CSS) | the page's CSS on `th[data-field="…"]`; `Column.minWidth` is the floor of a resize, in pixels (C-49) |
 | `align` | `type: 'number'` or `'integer'` aligns to the end in the skin; otherwise CSS on `[data-field="…"]` |
 | `cellClass`, `headerClass` | CSS on `td[data-field="…"]` and `th[data-field="…"]`: the table takes no styling props (P5) |
-| `spanDetails` | belongs to the details band |
+| `spanDetails` | `spanDetails` (C-135) |
 | `terminalValue` | not the table's: it stays where the terminal reads it |
 
 `Column.type` (`string`, `number`, `integer`, `date`, `datetime`, `bool`) has no `AppDataTable` counterpart: it sets the alignment hook `data-type` and, with `filterable`, the grammar of the column's filter (C-39, C-82).
@@ -242,8 +242,7 @@ The table draws no toolbar, no pager and no empty-state text of its own (P13): t
   - a `cell-<field>` slot draws the indent and the open and close button;
   - the set of open rows is the page's state.
 
-  The columns stay aligned, unlike a `QueryTable` in the `subtable` slot. What it lacks is accessibility: the table writes no `aria-level` and does not present itself as a `treegrid`, so a screen reader does not hear a row's level.
-- **The details band** (`details`): a strip of `Label: value` under every row, always open. The nearest forms are a second line in the cell (`CellStack`'s `secondary`) or a `subtable` that starts open (`isExpanded: true`), which draws an expand button as well.
+  The columns stay aligned, unlike a `QueryTable` in the `subtable` slot. `rowAttributes` can write `aria-level` (C-134), but the table does not present itself as a `treegrid`, so a screen reader may not say a row's level.
 - **A row click** (`@row-click`): a link or button in a cell is the way; the table cancels no click and emits no row event (C-27).
 
 A page that needs one of these and has no way around it stays on `AppDataTable` until its issue gives it a counterpart.

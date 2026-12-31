@@ -71,6 +71,7 @@ const props = withDefaults(defineProps<TableProps<T, Q>>(), {
   rowExpandable: undefined,
   expandMode: 'multiple',
   rowKind: undefined,
+  rowAttributes: undefined,
   groupBy: undefined,
   hasRightPanel: false,
   rowKey: undefined,
@@ -98,8 +99,16 @@ const iconSlotNames = () =>
     .sort()
     .join('\n')
 const givenIcons = shallowRef(iconSlotNames())
+// C-135: the `details-<field>` slots given, followed the same way.
+const detailsSlotNames = () =>
+  Object.keys(rawSlots)
+    .filter(name => name.startsWith('details-'))
+    .sort()
+    .join('\n')
+const givenDetails = shallowRef(detailsSlotNames())
 onBeforeUpdate(() => {
   givenIcons.value = iconSlotNames()
+  givenDetails.value = detailsSlotNames()
 })
 const icons: TableIcons = {
   has: name => givenIcons.value.split('\n').includes(`icon-${name}`),
@@ -297,6 +306,16 @@ const grow = useGrowingColumns({
   preview: () => resize.preview.value
 })
 
+// A details row under every data row, with a `details-<field>` slot of a
+// drawn column (C-135).
+const hasDetails = computed(() => {
+  if (givenDetails.value === '') {
+    return false
+  }
+  const names = new Set(givenDetails.value.split('\n'))
+  return entries.value.some(e => names.has(`details-${e.column.field}`))
+})
+
 // The virtual body (C-83 to C-87) and infinite scroll (C-88 to C-90).
 // Without `virtual` the body draws `bodyRows` as they are; without
 // `infinite` nothing is asked for.
@@ -307,6 +326,7 @@ const rowWindow = useRowWindow<T>({
   keyOf: expansion.keyOf,
   hasRowKey: () => props.rowKey !== undefined,
   isExpanded: expansion.isExpanded,
+  hasDetails: () => hasDetails.value,
   groupBy: () => props.groupBy,
   headerRows: () => headerRows()
 })
@@ -381,7 +401,7 @@ const ariaRowCount = computed(() => {
   return (
     headerRows() +
     rows +
-    rowWindow.expandedCount() +
+    rowWindow.partCount() +
     rowWindow.groupCount() +
     footerCount.value
   )
@@ -393,7 +413,7 @@ const footerRowIndex = computed(() =>
     : 1 +
       headerRows() +
       props.rows.length +
-      rowWindow.expandedCount() +
+      rowWindow.partCount() +
       rowWindow.groupCount()
 )
 
@@ -459,6 +479,7 @@ const bodySlotNames = () =>
   Object.keys(rawSlots).filter(
     name =>
       name.startsWith('cell-') ||
+      name.startsWith('details-') ||
       name === 'subtable' ||
       name === 'empty' ||
       name === 'loading' ||
@@ -477,11 +498,11 @@ const headerSlotNames = () =>
     )
     .sort()
     .join('\n')
-// The `cell-<field>` slots the rows call, as one string: the body's cells
-// change only when the set changes (K311-3).
+// The `cell-<field>` and `details-<field>` slots the rows call, as one string:
+// the body's cells change only when the set changes (K311-3).
 const cellSlotNames = () =>
   Object.keys(rawSlots)
-    .filter(name => name.startsWith('cell-'))
+    .filter(name => name.startsWith('cell-') || name.startsWith('details-'))
     .sort()
     .join('\n')
 
@@ -569,6 +590,7 @@ defineExpose(exposed)
               :loading="loading"
               :entries="entries"
               :slot-names="cellSlotNames()"
+              :has-details="hasDetails"
               :column-count="columnCount"
               :has-subtable="hasSubtable"
               :has-right-panel="hasRightPanel"
@@ -586,6 +608,7 @@ defineExpose(exposed)
               :is-expanded="expansion.isExpanded"
               :toggle="expansion.toggle"
               :row-kind="rowKind"
+              :row-attributes="rowAttributes"
               :labels="labels"
               :has-context-menu-listener="hasContextMenuListener"
               :load-more="loadMoreProps"
@@ -682,6 +705,7 @@ defineExpose(exposed)
           :loading="loading"
           :entries="entries"
           :slot-names="cellSlotNames()"
+          :has-details="hasDetails"
           :column-count="columnCount"
           :has-subtable="hasSubtable"
           :has-right-panel="hasRightPanel"
@@ -699,6 +723,7 @@ defineExpose(exposed)
           :is-expanded="expansion.isExpanded"
           :toggle="expansion.toggle"
           :row-kind="rowKind"
+          :row-attributes="rowAttributes"
           :labels="labels"
           :has-context-menu-listener="hasContextMenuListener"
           :load-more="loadMoreProps"

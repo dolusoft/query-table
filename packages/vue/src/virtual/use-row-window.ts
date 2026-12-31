@@ -6,6 +6,7 @@ import {
   type GroupKey,
   type GroupRun
 } from '../body/group-runs'
+import { isRowPart } from '../body/row-part'
 import type { ScrollToIndexOptions, VirtualOptions } from '../contract'
 import { isDevelopment, warn } from '../core/dev-warning'
 import type { BodyRow } from '../use-query-table'
@@ -42,6 +43,8 @@ export interface RowWindowOptions<T> {
   /** `rowKey` is given: a key names the same row after `rows` change. */
   hasRowKey?: () => boolean
   isExpanded: (row: T, index: number) => boolean
+  /** Every data row has a details row under it (C-135). */
+  hasDetails?: () => boolean
   /** The `groupBy` prop (C-103); absent, no group is drawn. */
   groupBy?: () =>
     ((row: T, index: number) => GroupKey | null | undefined) | undefined
@@ -242,15 +245,15 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
       : null
   }
 
-  /** Height of a drawn item: its row and its subtable row. */
+  /** Height of a drawn item: its row, its details row and its subtable row. */
   const itemHeight = (tr: Element) => {
-    const next = tr.nextElementSibling
-    return (
-      tr.getBoundingClientRect().height +
-      (next?.classList.contains('qt-subtable-row')
-        ? next.getBoundingClientRect().height
-        : 0)
-    )
+    let height = tr.getBoundingClientRect().height
+    let next = tr.nextElementSibling
+    while (next && isRowPart(next)) {
+      height += next.getBoundingClientRect().height
+      next = next.nextElementSibling
+    }
+    return height
   }
 
   /** Reads the drawn items; `true` when a height changed. */
@@ -622,13 +625,13 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
 
   const kept = shallowRef<{ row: T; position: number } | null>(null)
 
-  /** The row index of the item (data row or subtable row) holding `target`. */
+  /** The row index of the item (data, details or subtable row) of `target`. */
   const itemOf = (target: EventTarget | null, tbody: Element) => {
     let tr = (target as Element | null)?.closest?.('tr') ?? null
     while (tr && tr.parentElement !== tbody) {
       tr = tr.parentElement?.closest('tr') ?? null
     }
-    if (tr?.classList.contains('qt-subtable-row')) {
+    while (tr && isRowPart(tr)) {
       tr = tr.previousElementSibling as HTMLTableRowElement | null
     }
     const at = tr?.getAttribute('data-row-index')
@@ -675,13 +678,17 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
 
   // ---- the drawn rows -------------------------------------------------------
 
-  /** Open subtable rows before each row of `bodyRows`, and in all (C-86). */
-  const expandedBefore = computed(() => {
+  /**
+   * Details rows and open subtable rows before each row of `bodyRows`, and in
+   * all (C-86).
+   */
+  const partsBefore = computed(() => {
     const all = enabled() ? parts.value.all : []
+    const details = o.hasDetails?.() ? 1 : 0
     const counts = new Int32Array(all.length + 1)
     for (let i = 0; i < all.length; i++) {
       counts[i + 1] =
-        counts[i] + (o.isExpanded(all[i].row, all[i].index) ? 1 : 0)
+        counts[i] + details + (o.isExpanded(all[i].row, all[i].index) ? 1 : 0)
     }
     return counts
   })
@@ -712,7 +719,7 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
     // oxlint-disable-next-line no-unused-expressions
     version.value
     const rows = center()
-    const before = expandedBefore.value
+    const before = partsBefore.value
     // The header row is 1, the first body row 2, or 1 without a header
     // (C-121); a group row counts as a row, before the first row of its
     // group (C-104).
@@ -1068,7 +1075,8 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
     range,
     ready,
     centerCount: () => center().length,
-    expandedCount: () => expandedBefore.value[expandedBefore.value.length - 1],
+    /** Details rows and open subtable rows of the body, drawn or not (C-86). */
+    partCount: () => partsBefore.value[partsBefore.value.length - 1],
     /** Group rows of the body, drawn or not (C-104). */
     groupCount,
     scrollToIndex,

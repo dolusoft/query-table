@@ -136,6 +136,13 @@ export const domClasses: ClassEntry[] = [
     description: 'Row holding the `subtable` slot of an expanded row.'
   },
   {
+    name: 'qt-details-row',
+    on: 'tbody > tr',
+    description:
+      'With a `details-<field>` slot of a drawn column: the second row of a record, right under its data row (C-135).',
+    addedBy: 'C-135'
+  },
+  {
     name: 'qt-empty-row',
     on: 'tbody > tr',
     description: 'Row holding the `empty` slot.'
@@ -333,14 +340,14 @@ export const domAttributes: AttributeEntry[] = [
     name: 'data-pinned-row',
     on: 'tbody > tr',
     description:
-      '`top` or `bottom` on a pinned row and on its subtable row (C-74).',
+      '`top` or `bottom` on a pinned row and on its details and subtable rows (C-74).',
     addedBy: 'C-74'
   },
   {
     name: 'data-row-kind',
-    on: 'tbody > tr[data-row-index]',
+    on: 'tbody > tr',
     description:
-      'With `rowKind`: the kind it returns for the row, such as `total`, when not empty (C-97). Data, not styling: the table draws nothing by it; a skin selects `tr[data-row-kind="total"]`.',
+      'With `rowKind`, on a data row and its details row: the kind it returns for the row, such as `total`, when not empty (C-97). Data, not styling: the table draws nothing by it; a skin selects `tr[data-row-kind="total"]`.',
     addedBy: 'C-97'
   },
   {

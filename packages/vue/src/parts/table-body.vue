@@ -6,8 +6,10 @@ import { sideOf } from '../columns/column-layout'
 import type {
   CellContextMenuPayload,
   LoadMoreSlotProps,
+  RowAttributes,
   TableSlots
 } from '../contract'
+import { detailsRow } from './details-row'
 import { tableRow, type RowCell, type RowUtilities } from './table-row'
 import { columnTypeOf } from '../core/column'
 import type { ResolvedLabels } from '../core/labels'
@@ -38,11 +40,13 @@ const props = defineProps<{
   /** The columns to draw, hidden ones already dropped. */
   entries: ColumnEntry[]
   /**
-   * The `cell-<field>` slots the consumer gives, one per line (a field name
-   * may hold a space, never a line break). Slots are not reactive; a slot
-   * that comes or goes changes this text (K311-3).
+   * The `cell-<field>` and `details-<field>` slots the consumer gives, one per
+   * line (a field name may hold a space, never a line break). Slots are not
+   * reactive; a slot that comes or goes changes this text (K311-3).
    */
   slotNames: string
+  /** A drawn column has a `details-<field>` slot: draw details rows (C-135). */
+  hasDetails: boolean
   /** Cells a full-width row (subtable, empty) spans. */
   columnCount: number
   hasSubtable: boolean
@@ -70,6 +74,8 @@ const props = defineProps<{
   toggle: (row: T, index: number) => void
   /** `data-row-kind` of a row (C-97); absent, no row carries it. */
   rowKind?: (row: T, index: number) => string | null | undefined
+  /** The consumer's `data-*` and `aria-*` attributes of a row (C-134). */
+  rowAttributes?: (row: T, index: number) => RowAttributes | null | undefined
   labels: ResolvedLabels
   /** The consumer listens to `cellContextMenu` (C-28); read at event time. */
   hasContextMenuListener: () => boolean
@@ -134,6 +140,8 @@ const cells = computed<readonly RowCell[]>(previous => {
     const side = sideOf(column)
     const offset = props.offsets[field]
     const slot = names.has(`cell-${field}`) ? `cell-${field}` : null
+    const details = names.has(`details-${field}`) ? `details-${field}` : null
+    const spans = props.hasDetails && column.spanDetails === true
     const old = previous?.[i]
     if (
       old &&
@@ -142,6 +150,8 @@ const cells = computed<readonly RowCell[]>(previous => {
       old.side === side &&
       old.offset === offset &&
       old.slot === slot &&
+      old.details === details &&
+      old.spans === spans &&
       old.role === role
     ) {
       return old
@@ -155,8 +165,11 @@ const cells = computed<readonly RowCell[]>(previous => {
       offset,
       role,
       slot,
+      details,
+      spans,
       attrs: {
         role,
+        rowspan: spans ? 2 : undefined,
         'data-field': field,
         'data-type': type,
         ...pinAttrs(side, offset)
@@ -211,9 +224,25 @@ const isRow = (item: BodyItem<T>): item is DrawnRow<T> =>
 /** The identity of a body item in the `v-for`. */
 const itemKey = (item: BodyItem<T>) =>
   isRow(item) ? props.keyOf(item.row, item.index) : item.key
+/**
+ * The details row under a body item, if any (C-135). Drawn with a `v-for`:
+ * off, a `v-if` would leave a comment that 3.10 did not draw (C-108).
+ */
+const detailsUnder = (item: BodyItem<T>) =>
+  props.hasDetails && isRow(item) ? [item] : []
 /** `data-row-kind` of a drawn row (C-97): no attribute for an empty kind. */
 const kindOf = (item: DrawnRow<T>) =>
   props.rowKind ? props.rowKind(item.row, item.index) || undefined : undefined
+/** `rowAttributes` of a drawn row as JSON (C-134), `data-*` and `aria-*` only. */
+const attributesOf = (item: DrawnRow<T>) =>
+  props.rowAttributes &&
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(props.rowAttributes(item.row, item.index) ?? {}).filter(
+        ([name, value]) => /^(data|aria)-/.test(name) && value !== undefined
+      )
+    )
+  )
 /** The row is the one dragged by its handle (C-133). */
 const isDragged = (item: DrawnRow<T>) =>
   props.dragging !== null &&
@@ -224,9 +253,9 @@ const dropOf = (item: DrawnRow<T>) =>
   props.dragging.target === props.keyOf(item.row, item.index)
     ? props.dragging.place
     : undefined
-/** `aria-rowindex` of the subtable row under a drawn row (C-86). */
-const nextIndex = (aria: number | undefined) =>
-  aria === undefined ? undefined : aria + 1
+/** `aria-rowindex` of the row `after` rows under a drawn data row (C-86). */
+const nextIndex = (aria: number | undefined, after: number) =>
+  aria === undefined ? undefined : aria + after
 
 /*
   Snapshot expansion once per body render (not a live computed). A row's
@@ -315,6 +344,7 @@ const isRowExpanded = (item: BodyItem<T>) => {
         :aria="item.aria"
         :pinned="item.pinned"
         :kind="kindOf(item)"
+        :attributes="attributesOf(item)"
         :selected="hasSelection && isSelected(item.row, item.index)"
         :selectable="!hasSelection || canSelect(item.row, item.index)"
         :expanded="isRowExpanded(item)"
@@ -343,11 +373,33 @@ const isRowExpanded = (item: BodyItem<T>) => {
         @toggle-selected="toggleSelected(item.row, item.index)"
         @right-panel="emit('rowRightPanelClick', item.row)"
       />
+      <details-row
+        v-for="record in detailsUnder(item)"
+        :key="0"
+        :row="record.row"
+        :index="record.index"
+        :aria="nextIndex(record.aria, 1)"
+        :pinned="record.pinned"
+        :kind="kindOf(record)"
+        :selected="hasSelection && isSelected(record.row, record.index)"
+        :expanded="isRowExpanded(record)"
+        :cells="cells"
+        :utilities="utilities"
+        :roles="roles"
+        :slots="rawSlots"
+        :pin-row="
+          pinRow as (
+            row: object,
+            index: number,
+            position: 'top' | 'bottom' | false
+          ) => void
+        "
+      />
       <tr
         v-if="isRow(item) && isRowExpanded(item)"
         class="qt-subtable-row"
         :role="rowRole()"
-        :aria-rowindex="nextIndex(item.aria)"
+        :aria-rowindex="nextIndex(item.aria, hasDetails ? 2 : 1)"
         :data-pinned-row="item.pinned || undefined"
       >
         <td v-bind="spanAttrs()">

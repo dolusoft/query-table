@@ -258,6 +258,12 @@ const ADDED_AFTER_BASELINE = [
   // not draw. Without `rowReorderable` the markup is the one of 3.21.
   'tests/contract/unit/row-reorder.spec.ts',
   'tests/contract/browser/row-reorder.browser.spec.ts',
+  // 3.28 additions (C-134, C-135, ADR 0029, #313): attributes of a row and the
+  // details row, which a 3.27 build does not draw. Without them the markup is
+  // the one of 3.27.
+  'tests/contract/unit/row-attributes.spec.ts',
+  'tests/contract/unit/details-row.spec.ts',
+  'tests/contract/browser/details-row.browser.spec.ts',
   // 3.26 (C-34, #272): the name of the filter button says that the column is
   // filtered, which a 3.25 build does not. The scans of the states added with
   // it draw surface a 3.0.1 build does not have.
