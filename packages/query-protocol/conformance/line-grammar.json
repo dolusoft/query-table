@@ -156,6 +156,41 @@
           "filterDefaultCondition": "Equal"
         }
       ]
+    },
+    "conditions": {
+      "grammar": 2,
+      "reservedKeys": [
+        "no",
+        "has"
+      ],
+      "columns": [
+        {
+          "field": "user",
+          "type": "string"
+        },
+        {
+          "field": "app",
+          "type": "string",
+          "filterDefaultCondition": "Equal"
+        },
+        {
+          "field": "port",
+          "type": "integer",
+          "filterConditions": [
+            "GreaterThan",
+            "LessThan",
+            "Between"
+          ]
+        },
+        {
+          "field": "active",
+          "type": "bool"
+        },
+        {
+          "field": "day",
+          "type": "date"
+        }
+      ]
     }
   },
   "cases": [
@@ -1435,6 +1470,473 @@
               "raw": "threshold:100",
               "start": 13,
               "end": 26
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L40",
+      "title": "a comma is OR inside one condition",
+      "text": "app:a,b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "a"
+                },
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L41",
+      "title": "separate terms are separate conditions, on one column too",
+      "text": "app:a app:b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "a"
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L42",
+      "title": "two bounds of one column are two conditions",
+      "text": "port:>80 port:<443",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "port",
+                  "condition": "GreaterThan",
+                  "value": 80
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "port",
+                  "condition": "LessThan",
+                  "value": 443
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L43",
+      "title": "conditions keep the order of the text",
+      "text": "app:a port:80 app:b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "a"
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "port",
+                  "condition": "Equal",
+                  "value": 80
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L44",
+      "title": "an all-negative list is one condition",
+      "text": "app:!a,!b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "NotEqual",
+                  "value": "a"
+                },
+                {
+                  "field": "app",
+                  "condition": "NotEqual",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L45",
+      "title": "separate negative terms are separate conditions",
+      "text": "app:!a app:!b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "NotEqual",
+                  "value": "a"
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "NotEqual",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L46",
+      "title": "a list that mixes positive and negative values is refused",
+      "text": "app:a,!b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "app",
+              "value": "a,!b",
+              "raw": "app:a,!b",
+              "start": 0,
+              "end": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L47",
+      "title": "a bare value is Equal, whatever the default of the column",
+      "text": "user:a",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "user",
+                  "condition": "Equal",
+                  "value": "a"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L48",
+      "title": "an operator and a bare value stand in one list",
+      "text": "user:*a*,b",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "user",
+                  "condition": "Contains",
+                  "value": "a"
+                },
+                {
+                  "field": "user",
+                  "condition": "Equal",
+                  "value": "b"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L49",
+      "title": "a bool column takes a list",
+      "text": "active:true,false",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "active",
+                  "condition": "Equal",
+                  "value": true
+                },
+                {
+                  "field": "active",
+                  "condition": "Equal",
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L50",
+      "title": "one value that does not read refuses the list",
+      "text": "active:true,maybe",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "active",
+              "value": "true,maybe",
+              "raw": "active:true,maybe",
+              "start": 0,
+              "end": 17
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L51",
+      "title": "a date column takes a list",
+      "text": "day:2026-01-01,2026-02-01",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "day",
+                  "condition": "Equal",
+                  "value": "2026-01-01"
+                },
+                {
+                  "field": "day",
+                  "condition": "Equal",
+                  "value": "2026-02-01"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L52",
+      "title": "a date column takes an exclamation mark",
+      "text": "day:!2026-01-01",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "day",
+                  "condition": "NotEqual",
+                  "value": "2026-01-01"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L53",
+      "title": "a null check is a condition",
+      "text": "no:app has:user",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "where": [
+            {
+              "rules": [
+                {
+                  "field": "app",
+                  "condition": "IsNull"
+                }
+              ]
+            },
+            {
+              "rules": [
+                {
+                  "field": "user",
+                  "condition": "IsNotNull"
+                }
+              ]
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L54",
+      "title": "a list of comparisons is refused",
+      "text": "port:>80,<443",
+      "list": "conditions",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "port",
+              "value": ">80,<443",
+              "raw": "port:>80,<443",
+              "start": 0,
+              "end": 13
             }
           }
         ]
