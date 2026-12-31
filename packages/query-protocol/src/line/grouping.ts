@@ -1,3 +1,4 @@
+import { findColumn } from './columns'
 import { quoteLineValue } from './terms'
 import type {
   LineColumn,
@@ -30,9 +31,6 @@ const sameName = (a: string, b: string): boolean =>
 
 const measureName = ({ function: name, field }: LineMeasure): string =>
   field === undefined ? name : `${name}(${field})`
-
-const findColumn = (list: LineList, name: string): LineColumn | undefined =>
-  list.columns.find(column => sameName(column.field, name))
 
 function readColumn(
   list: LineList,

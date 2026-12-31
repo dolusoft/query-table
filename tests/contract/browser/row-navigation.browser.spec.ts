@@ -418,9 +418,21 @@ describe('C-110 Row navigation: drawing and showing the row [own]', () => {
   test('a focus taken off the target right after it landed is put back, without a second event', async () => {
     const { focused } = await mount({ count: 40 })
     target(0)!.focus()
+    // In the event of the key itself, after the table's listener: the table
+    // watches the focus for a few frames only, and on a slow machine
+    // `userEvent` may return after them.
+    const seen: (Element | null)[] = []
+    document.addEventListener(
+      'keydown',
+      () => {
+        seen.push(document.activeElement)
+        ;(document.activeElement as HTMLElement).blur()
+        seen.push(document.activeElement)
+      },
+      { once: true }
+    )
     await userEvent.keyboard('{ArrowDown}')
-    ;(document.activeElement as HTMLElement).blur()
-    expect(document.activeElement).toBe(document.body)
+    expect(seen).toEqual([target(1), document.body])
     await frames(3)
     expect(document.activeElement).toBe(target(1))
     expect(focused.map(f => f.rowIndex)).toEqual([1])

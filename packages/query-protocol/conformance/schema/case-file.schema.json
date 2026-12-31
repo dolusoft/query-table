@@ -738,6 +738,34 @@
                       "limit": {
                         "type": "integer",
                         "minimum": 1
+                      },
+                      "where": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "rules"
+                          ],
+                          "properties": {
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "../../query.schema.json#/$defs/FilterRule"
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
+                      },
+                      "words": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
                       }
                     },
                     "additionalProperties": false
@@ -763,7 +791,8 @@
                             "not-offered",
                             "too-many",
                             "needs-group",
-                            "not-selected"
+                            "not-selected",
+                            "not-here"
                           ]
                         },
                         "term": {
@@ -795,6 +824,9 @@
                             },
                             "unclosed": {
                               "type": "boolean"
+                            },
+                            "quotedKey": {
+                              "const": true
                             }
                           },
                           "additionalProperties": false
@@ -821,6 +853,9 @@
               "columns"
             ],
             "properties": {
+              "grammar": {
+                "const": 2
+              },
               "reservedKeys": {
                 "type": "array",
                 "items": {
@@ -953,6 +988,25 @@
               "maxLimit": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "words": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "offered": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false

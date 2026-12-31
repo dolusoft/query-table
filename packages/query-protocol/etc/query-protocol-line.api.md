@@ -41,18 +41,26 @@ export interface LineColumn extends FilterColumn {
 }
 
 // @public
+export interface LineCondition {
+    // (undocumented)
+    rules: FilterRule[];
+}
+
+// @public
 export type LineKey = 'source' | 'time' | 'type' | 'no' | 'has' | 'group' | 'measure' | 'sort' | 'limit';
 
 // @public (undocumented)
 export interface LineList {
     // (undocumented)
     columns: readonly LineColumn[];
+    grammar?: 2;
     maxGroups?: number;
     maxLimit?: number;
     maxMeasures?: number;
     // (undocumented)
     reservedKeys: readonly LineKey[];
     timeReader?: TimeReader;
+    words?: readonly LineWord[];
 }
 
 // @public
@@ -93,7 +101,9 @@ export type LineProblemReason = 'bare-text' | 'unknown-key' | 'not-filterable' |
 /** A measure, or an order by one, without a valid `group:`. */
 | 'needs-group'
 /** With a group, an order by something that is not grouped or measured. */
-| 'not-selected';
+| 'not-selected'
+/** A word this list does not take. Only with `grammar: 2`. */
+| 'not-here';
 
 // @public (undocumented)
 export interface LineQuery {
@@ -111,6 +121,8 @@ export interface LineQuery {
     time: LineTime | null;
     // (undocumented)
     type: string | null;
+    where?: LineCondition[];
+    words?: Record<string, string>;
 }
 
 // @public (undocumented)
@@ -127,6 +139,7 @@ export interface LineTerm {
     // (undocumented)
     end: number;
     key: string;
+    quotedKey?: true;
     // (undocumented)
     raw: string;
     start: number;
@@ -161,6 +174,13 @@ export interface LineWallClock {
     second: number;
     // (undocumented)
     year: number;
+}
+
+// @public
+export interface LineWord {
+    // (undocumented)
+    name: string;
+    offered?: boolean;
 }
 
 // Warning: (ae-forgotten-export) The symbol "noValueConditions" needs to be exported by the entry point index.d.ts
@@ -231,7 +251,7 @@ export interface TimeReader {
 }
 
 // @public
-export function tokenizeLine(text: string): LineTerm[];
+export function tokenizeLine(text: string, input?: Pick<LineList, 'grammar'>): LineTerm[];
 
 // @public
 export type ValueCondition = Exclude<FilterCondition, NoValueCondition | RangeCondition>;

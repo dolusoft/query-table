@@ -30,7 +30,8 @@ const text = formatLine(query, list)
 Available reserved keys are `source` (inclusion or exclusion), `time`, `type`,
 `no` (null), `has` (non-null), and `group`, `measure`, `sort` and `limit`
 ([below](#group-measure-sort-and-limit)). An enabled reserved key takes precedence over
-a column with the same name. Other column keys are matched case-insensitively,
+a column with the same name; with `grammar: 2` every word does
+([below](#words-of-a-list-and-quoted-column-names)). Other column keys are matched case-insensitively,
 and the structured rule carries the declared field spelling. Comparisons and
 `..` ranges use the conditions offered by the column. Use decimal notation
 for numbers, including numbers in lists and range bounds.
@@ -67,6 +68,89 @@ A line cannot carry whitespace at the start or end of a value, or a text value
 such as `>=5` or `1..2` on a column that offers that comparison or `Between`.
 [ADR 0027](../decisions/0027-line-escape.md) lists these limits. The filter
 inputs of the table have no escape.
+
+## One condition per term
+
+A list with `grammar: 2` keeps the terms apart. The query then has `where`,
+with one condition per term, and `filters` stays empty:
+
+```ts
+const events = {
+  grammar: 2,
+  reservedKeys: ['no'],
+  columns: [
+    { field: 'user' },
+    {
+      field: 'port',
+      type: 'integer',
+      filterConditions: ['GreaterThan', 'LessThan']
+    }
+  ]
+} satisfies LineList
+
+const { query } = parseLine('user:ali,veli port:>80 port:<443', events)
+// where: [
+//   { rules: [Equal ali, Equal veli] },
+//   { rules: [GreaterThan 80] },
+//   { rules: [LessThan 443] }
+// ]
+```
+
+- **Conditions combine with AND**, on one column too. No condition replaces
+  another.
+- **A comma is OR** inside a condition, or "none of these" when every value has
+  `!`. A list that mixes the two is `bad-value`.
+- **A bare value is `Equal`** on every column, whatever its
+  `filterDefaultCondition`. Contains is `user:*ali*`.
+- `bool`, `date` and `datetime` columns take a list and `!`, as numbers do:
+  `active:true,false`, `day:!2026-01-01`.
+
+`formatLine` writes `where` in its order, one term per condition, and does not
+read `filters`. It leaves out a condition that no one term can say, such as a
+null check together with a value, or two ranges. When you build conditions
+yourself, read the written line back to see whether one is missing, and tell the
+user.
+
+Rules stored as a flat list have no such boundaries. Turn them into conditions
+in the way you evaluated them: rules of one column were alternatives
+([C-17](../../contract/rules.md#c-17-several-rules-for-one-field)), so
+`{ rules }` with all of them is one condition.
+
+A list without `grammar` reads and writes its lines as before.
+[ADR 0030](../decisions/0030-line-conditions.md) has the reasons and the limits.
+
+### Words of a list, and quoted column names
+
+A list with `grammar: 2` can add words of its own. Keep one list of all your
+words, and mark the ones each place takes:
+
+```ts
+const widget = {
+  grammar: 2,
+  reservedKeys: ['source'],
+  columns: [{ field: 'title' }, { field: 'Client Name' }],
+  words: [{ name: 'title', offered: true }, { name: 'read' }]
+} satisfies LineList
+
+parseLine('title:"Failed, last day" "title":x', widget).query
+// words: { title: 'Failed, last day' }
+// where: [{ rules: [Equal x on the column title] }]
+```
+
+- **A word has one text.** `,`, `!` and `*` are ordinary characters in it. You
+  give the text its meaning and check it.
+- **A word is never a column.** One the list does not take is refused as
+  `not-here`, also when a column has that name. This holds for the words you
+  declare, for every reserved key, declared or not, and for the names kept for
+  later keys: `nonempty`, `alert`, `window`, `cooldown` and `threshold`.
+- **A quoted name is always a column**: `"title":x`, and `"Client Name":x` for a
+  name with a space. The colon follows the quote directly. `formatLine` adds the
+  quotes where a name needs them.
+- **A name in a value is a column already**: `no:title`, `group:title`.
+
+When a refused word is also a column of the list, offer the quoted form. Pass
+`{ grammar: 2 }` to `tokenizeLine` in an editor; `quotedKey` marks such a term.
+[ADR 0031](../decisions/0031-line-words.md) has the reasons.
 
 ## Group, measure, sort and limit
 

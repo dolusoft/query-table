@@ -8,6 +8,22 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-31
+
+A list can read every term of its filter line as its own condition, and declare words of its own.
+
+### Added
+
+- `grammar: 2` on a `LineList` gives every term of a filter line its own condition. `parseLine` returns them in `where` of `LineQuery`, and `formatLine` writes them back in their order: `port:>80 port:<443` is both bounds, and `app:a,b` is either value. On such a list a bare value is `Equal` on every column, a `bool`, `date` or `datetime` column takes a list and `!` (`active:true,false`, `day:!2026-01-01`), and a list that mixes positive and negative values is refused. New type: `LineCondition`. [Filter line guide](docs/guide/filter-line.md#one-condition-per-term) · [ADR 0030](docs/decisions/0030-line-conditions.md).
+- With `grammar: 2` a list declares words of its own in `words`, for example `title:`; `parseLine` returns their text in `words` of `LineQuery`. A word, and every reserved key, is a word on every such list: one the list does not take is refused as `not-here` and never read as a column. A name in quotes is always a column, `"title":x`, and can hold a space, `"Client Name":x`; `formatLine` writes the quotes where they are needed, and `tokenizeLine(text, { grammar: 2 })` reads them. New type: `LineWord`; `LineTerm` has `quotedKey`. [Filter line guide](docs/guide/filter-line.md#words-of-a-list-and-quoted-column-names) · [ADR 0031](docs/decisions/0031-line-words.md).
+- Conformance suite revision 6: the line cases `L40` to `L69` for this grammar.
+
+### Upgrade notes
+
+- A list without `grammar` reads and writes its lines as before, and its queries do not get `where`.
+- A list that sets `grammar: 2` gets an empty `filters`. Map `where` in the same change, or the rows come back unfiltered. Lines stored or shared as text that repeat a column, `app:a app:b`, then mean both and no longer either.
+- `LineProblemReason` has a new member, `not-here`. Code that maps every reason gets a type error until it adds it. The reason appears only with `grammar: 2`.
+
 ## [3.27.0] - 2026-12-31
 
 A filter line can say what to count, per what, in which order and how many.
@@ -575,7 +591,8 @@ The implementation moves to TanStack Table v9 and is split into three packages, 
 - Install: the three packages are GitHub Release tarballs; map `@dolusoft/query-protocol` and `@dolusoft/query-table-core` to their tarballs with `overrides` (from 3.0.1 they are on npm).
 - The full guide is [docs/guide/migration-v3.md](docs/guide/migration-v3.md).
 
-[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.27.0...HEAD
+[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.28.0...HEAD
+[3.28.0]: https://github.com/dolusoft/query-table/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/dolusoft/query-table/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/dolusoft/query-table/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/dolusoft/query-table/compare/v3.24.1...v3.25.0
