@@ -34,6 +34,7 @@ Changing a record, or adding one, needs the approval of a code owner (`.github/C
 | [0026](0026-filter-line.md)                | The filter line as a protocol subpath                                            | Accepted |
 | [0027](0027-line-escape.md)                 | An escape for a comma, `!` and `*` in the filter line                           | Accepted |
 | [0028](0028-line-group-keys.md)             | Group, measure, sort and limit in the filter line                                | Accepted |
+| [0029](0029-record-hooks.md)              | Attributes of a row, and a details row (3.28)                                   | Accepted |
 | [0030](0030-line-conditions.md)                | One term of the filter line is one condition                                    | Accepted |
 | [0031](0031-line-words.md)                  | Words of a list, and quoted column names in the filter line                     | Accepted |
 
