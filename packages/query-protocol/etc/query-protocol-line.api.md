@@ -41,12 +41,19 @@ export interface LineColumn extends FilterColumn {
 }
 
 // @public
+export interface LineCondition {
+    // (undocumented)
+    rules: FilterRule[];
+}
+
+// @public
 export type LineKey = 'source' | 'time' | 'type' | 'no' | 'has' | 'group' | 'measure' | 'sort' | 'limit';
 
 // @public (undocumented)
 export interface LineList {
     // (undocumented)
     columns: readonly LineColumn[];
+    grammar?: 2;
     maxGroups?: number;
     maxLimit?: number;
     maxMeasures?: number;
@@ -111,6 +118,7 @@ export interface LineQuery {
     time: LineTime | null;
     // (undocumented)
     type: string | null;
+    where?: LineCondition[];
 }
 
 // @public (undocumented)

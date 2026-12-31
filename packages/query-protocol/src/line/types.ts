@@ -41,6 +41,12 @@ export interface LineColumn extends FilterColumn {
 }
 
 export interface LineList {
+  /**
+   * `2` gives every term its own condition in `where` and leaves `filters`
+   * empty; a bare value is `Equal` on every column, and a `bool`, `date` or
+   * `datetime` column takes a list and `!`. Absent, the line is read as before.
+   */
+  grammar?: 2
   reservedKeys: readonly LineKey[]
   columns: readonly LineColumn[]
   /** Required to read or write the declared `time:` key. */
@@ -98,12 +104,25 @@ export interface TimeReader {
   ): string | null
 }
 
+/**
+ * What one term says. Its rules combine with OR, or with AND when all of them
+ * are negative (`NotEqual`, `NotContains`).
+ */
+export interface LineCondition {
+  rules: FilterRule[]
+}
+
 export interface LineQuery {
   sources: string[]
   notSources?: string[]
   time: LineTime | null
   type: string | null
   filters: FilterRule[]
+  /**
+   * The conditions of a list with `grammar: 2`, in text order. They combine
+   * with AND, on one column too. Absent when the line has none.
+   */
+  where?: LineCondition[]
   /** The grouped columns, in order. Like the fields below, absent when the line does not say it. */
   groups?: string[]
   /** What each group is measured by. Groups without measures are counted. */
