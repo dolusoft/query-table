@@ -301,6 +301,49 @@ describe('C-85 Scroll element [own]', () => {
     expect(drawnIndexes().length).toBeLessThan(80)
   })
 
+  test.each(['hidden', 'detached'])(
+    'keeps the window of a table that is %s for a while',
+    async way => {
+      const api = await mount({ count: 300, height: 400 })
+      const box = api.box()
+      const place = box.parentElement!
+      for (const top of [0, 4000]) {
+        await scrollTo(box, top)
+        await frames(4)
+        const before = drawnIndexes()
+        if (way === 'hidden') {
+          box.style.display = 'none'
+        } else {
+          box.remove()
+        }
+        await frames(4)
+        expect(drawnIndexes()).toEqual(way === 'hidden' ? before : [])
+        if (way === 'hidden') {
+          box.style.display = ''
+        } else {
+          place.append(box)
+        }
+        await frames(6)
+        // A detached box comes back at the top, a hidden one where it was.
+        expect(box.scrollTop).toBe(way === 'hidden' ? top : 0)
+        expect(drawnIndexes()[0]).toBe(way === 'hidden' ? before[0] : 0)
+      }
+    }
+  )
+
+  test.each([true, false])(
+    'draws the row of a scrollToIndex in a hidden page (hidden before: %s)',
+    async before => {
+      const api = await mount({ count: 300, height: 400 })
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(before)
+      vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+      api.table().scrollToIndex(200, { align: 'start' })
+      hidden.mockReturnValue(true)
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.waitFor(() => expect(drawnIndexes()).toContain(200))
+    }
+  )
+
   test('takes a nearer box once new rows make it scroll', async () => {
     // The outer box scrolls from the start, the table's own box only once
     // its rows are taller than it: the nearer one becomes the container.
