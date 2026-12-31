@@ -1,6 +1,6 @@
 # 0029 Attributes of a row, and a details row (3.28)
 
-Status: Proposed (2026-12-31), [query-table#313](https://github.com/dolusoft/query-table/issues/313) for [frontendx#5669](https://github.com/dolusoft/frontendx/issues/5669). Follows the extension order of P10; no principle changes. The fence of [ADR 0005](0005-composable-and-component.md) and [ADR 0021](0021-data-table.md) stays as it is.
+Status: Accepted (2026-12-31) by Enes, [query-table#313](https://github.com/dolusoft/query-table/issues/313) for [frontendx#5669](https://github.com/dolusoft/frontendx/issues/5669). Follows the extension order of P10; no principle changes. The fence of [ADR 0005](0005-composable-and-component.md) and [ADR 0021](0021-data-table.md) stays as it is.
 
 ## Context
 
