@@ -136,17 +136,18 @@ export function columnTerms(
   column: LineColumn,
   rules: readonly FilterRule[],
   keys: readonly LineKey[],
-  /** Whether a `bool`, `date` or `datetime` column takes a list. */
-  joined = false
+  /** Of a condition: the column name as its term starts. Every type then takes a list. */
+  name?: string
 ): string[] {
   const { field } = column
   const type = columnTypeOf(column)
   const listed = DASH_RANGE_TYPES.has(type)
+  const start = name ?? field
   const terms: string[] = []
   const plain: string[] = []
   const flushPlain = () => {
     if (plain.length > 0) {
-      terms.push(`${field}:${quoteLineValue(plain.join(','))}`)
+      terms.push(`${start}:${quoteLineValue(plain.join(','))}`)
       plain.length = 0
     }
   }
@@ -156,7 +157,9 @@ export function columnTerms(
       const key = rule.condition === 'IsNull' ? 'no' : 'has'
       if (keys.includes(key)) {
         flushPlain()
-        terms.push(`${key}:${field}`)
+        terms.push(
+          `${key}:${name === undefined ? field : quoteLineValue(field)}`
+        )
       }
       continue
     }
@@ -173,7 +176,7 @@ export function columnTerms(
       }
       if (value !== undefined) {
         flushPlain()
-        terms.push(`${field}:${quoteLineValue(value)}`)
+        terms.push(`${start}:${quoteLineValue(value)}`)
       }
       continue
     }
@@ -184,7 +187,7 @@ export function columnTerms(
       if (column.filterConditions?.includes(rule.condition)) {
         flushPlain()
         terms.push(
-          `${field}:${quoteLineValue(comparison[0] + valueText(type, rule))}`
+          `${start}:${quoteLineValue(comparison[0] + valueText(type, rule))}`
         )
       }
       continue
@@ -192,7 +195,7 @@ export function columnTerms(
     const negated = rule.condition === 'NotEqual'
     if (
       (listed && negated !== previousNegated) ||
-      (!listed && !joined && type !== 'string')
+      (!listed && name === undefined && type !== 'string')
     ) {
       flushPlain()
     }

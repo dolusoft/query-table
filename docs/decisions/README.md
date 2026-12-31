@@ -36,5 +36,6 @@ Changing a record, or adding one, needs the approval of a code owner (`.github/C
 | [0028](0028-line-group-keys.md)             | Group, measure, sort and limit in the filter line                                | Accepted |
 | [0029](0029-record-hooks.md)              | Attributes of a row, and a details row (3.28)                                   | Accepted |
 | [0030](0030-line-conditions.md)                | One term of the filter line is one condition                                    | Accepted |
+| [0031](0031-line-words.md)                  | Words of a list, and quoted column names in the filter line                     | Accepted |
 
 Decided on 2026-10-06: K0–K5 with Zahid, D1–D9 after two independent reviews. These records are the version of those decisions that lives with the code. Later records number their decisions after their minor version, so they do not collide with these: K32-n in ADR 0010, K33-n in ADR 0011 and 0012, K36-n in ADR 0013, K37-n in ADR 0014, K38-n in ADR 0015, K39-n in ADR 0016, K311-n in ADR 0017, K312-n in ADR 0018, K313-n in ADR 0020, K319-n in ADR 0021, K320-n in ADR 0022 and 0023, K321-n in ADR 0024, K323-n in ADR 0025.

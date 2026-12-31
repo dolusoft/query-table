@@ -40,6 +40,17 @@ export interface LineColumn extends FilterColumn {
   sortable?: boolean
 }
 
+/**
+ * A word a place adds to the line, such as `title:`. Its value is one text that
+ * the caller gives a meaning. Declared, it is no column on this list any more;
+ * a column of that name is written in quotes.
+ */
+export interface LineWord {
+  name: string
+  /** Whether this list takes the word. Without it the word is refused as `not-here`. */
+  offered?: boolean
+}
+
 export interface LineList {
   /**
    * `2` gives every term its own condition in `where` and leaves `filters`
@@ -49,6 +60,8 @@ export interface LineList {
   grammar?: 2
   reservedKeys: readonly LineKey[]
   columns: readonly LineColumn[]
+  /** Read with `grammar: 2` only. */
+  words?: readonly LineWord[]
   /** Required to read or write the declared `time:` key. */
   timeReader?: TimeReader
   /** The most columns `group:` takes. No maximum when absent. */
@@ -123,6 +136,8 @@ export interface LineQuery {
    * with AND, on one column too. Absent when the line has none.
    */
   where?: LineCondition[]
+  /** The text of each word in the line, by its declared name. Absent when there is none. */
+  words?: Record<string, string>
   /** The grouped columns, in order. Like the fields below, absent when the line does not say it. */
   groups?: string[]
   /** What each group is measured by. Groups without measures are counted. */
@@ -136,6 +151,8 @@ export interface LineQuery {
 export interface LineTerm {
   /** Lowercase key, or an empty string for a term without a key. */
   key: string
+  /** The key was written in quotes, so it names a column and never a word. */
+  quotedKey?: true
   value: string
   raw: string
   /** UTF-16 offsets in the input, with an exclusive end. */
@@ -160,6 +177,8 @@ export type LineProblemReason =
   | 'needs-group'
   /** With a group, an order by something that is not grouped or measured. */
   | 'not-selected'
+  /** A word this list does not take. Only with `grammar: 2`. */
+  | 'not-here'
 
 export interface LineProblem {
   term: LineTerm

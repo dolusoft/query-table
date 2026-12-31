@@ -16,7 +16,8 @@ A row can carry attributes of the consumer's own, and a record can have a second
 - `details-<field>` slots: with one of them every data row is followed by a `tr.qt-details-row`, always open, whose cells follow the columns. `Column.spanDetails` lets a column's cell cover both rows. It works with a virtual body, pinned rows and columns, `subtable` and `DataTable` ([C-135](contract/rules.md#c-135-details-row), [ADR 0029](docs/decisions/0029-record-hooks.md)).
 - The reference skin draws a row and its details row as one record.
 - `grammar: 2` on a `LineList` gives every term of a filter line its own condition. `parseLine` returns them in `where` of `LineQuery`, and `formatLine` writes them back in their order: `port:>80 port:<443` is both bounds, and `app:a,b` is either value. On such a list a bare value is `Equal` on every column, a `bool`, `date` or `datetime` column takes a list and `!` (`active:true,false`, `day:!2026-01-01`), and a list that mixes positive and negative values is refused. New type: `LineCondition`. [Filter line guide](docs/guide/filter-line.md#one-condition-per-term) · [ADR 0030](docs/decisions/0030-line-conditions.md).
-- Conformance suite revision 6: the line cases `L40` to `L54` for this grammar.
+- With `grammar: 2` a list declares words of its own in `words`, for example `title:`; `parseLine` returns their text in `words` of `LineQuery`. A word, and every reserved key, is a word on every such list: one the list does not take is refused as `not-here` and never read as a column. A name in quotes is always a column, `"title":x`, and can hold a space, `"Client Name":x`; `formatLine` writes the quotes where they are needed, and `tokenizeLine(text, { grammar: 2 })` reads them. New type: `LineWord`; `LineTerm` has `quotedKey`. [Filter line guide](docs/guide/filter-line.md#words-of-a-list-and-quoted-column-names) · [ADR 0031](docs/decisions/0031-line-words.md).
+- Conformance suite revision 6: the line cases `L40` to `L69` for this grammar.
 
 ### Fixed
 
@@ -28,6 +29,7 @@ A row can carry attributes of the consumer's own, and a record can have a second
 - A table without `rowAttributes` and without a `details-<field>` slot draws as in 3.27.
 - A list without `grammar` reads and writes its lines as before, and its queries do not get `where`.
 - A list that sets `grammar: 2` gets an empty `filters`. Map `where` in the same change, or the rows come back unfiltered. Lines stored or shared as text that repeat a column, `app:a app:b`, then mean both and no longer either.
+- `LineProblemReason` has a new member, `not-here`. Code that maps every reason gets a type error until it adds it. The reason appears only with `grammar: 2`.
 
 ## [3.27.0] - 2026-12-31
 
