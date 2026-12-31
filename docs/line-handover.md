@@ -18,4 +18,4 @@ forms the shell tests cover.
   Retain structured-only column rules when applying text to the screen.
 - Recheck saved filters, screen and terminal parity, and the source/time
   picker against the exact published package version during adoption.
-  Conformance cases `L01`–`L20` pin the shared grammar and diagnostics.
+  Conformance cases `L01`–`L39` pin the shared grammar and diagnostics.

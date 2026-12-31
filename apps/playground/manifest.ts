@@ -477,6 +477,19 @@ export const pages: PlaygroundPage[] = [
     rules: ['C-27', 'C-28', 'C-36']
   },
   {
+    id: 'row-media',
+    title: 'Logos & icons in rows',
+    summary:
+      'A logo, a picture or an icon at the start of each row, in the `cell-<field>` slot next to a `CellStack`. The page sets the size (40 × 40 here) and the shape in its own CSS; a row without media gets a default icon in the same box. The same slot draws the table and, with `header: false`, a list.',
+    example: 'RowMedia',
+    api: {
+      props: ['header'],
+      slots: ['cell-<field>'],
+      components: ['DataTable', 'CellStack']
+    },
+    rules: ['C-121', 'C-128']
+  },
+  {
     id: 'empty-state',
     title: 'Empty state',
     summary:

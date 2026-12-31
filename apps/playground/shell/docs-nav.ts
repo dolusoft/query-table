@@ -68,6 +68,7 @@ const groups = [
     title: 'Cells & display',
     ids: [
       'custom-cells',
+      'row-media',
       'icon-slots',
       'change-flash',
       'empty-state',

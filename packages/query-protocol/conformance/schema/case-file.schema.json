@@ -711,6 +711,33 @@
                         "items": {
                           "$ref": "../../query.schema.json#/$defs/FilterRule"
                         }
+                      },
+                      "groups": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1
+                      },
+                      "measures": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/LineMeasure"
+                        },
+                        "minItems": 1
+                      },
+                      "sort": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/LineSort"
+                        },
+                        "minItems": 1,
+                        "maxItems": 1
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "minimum": 1
                       }
                     },
                     "additionalProperties": false
@@ -732,7 +759,11 @@
                             "bad-value",
                             "missing-value",
                             "unclosed-quote",
-                            "repeated"
+                            "repeated",
+                            "not-offered",
+                            "too-many",
+                            "needs-group",
+                            "not-selected"
                           ]
                         },
                         "term": {
@@ -798,7 +829,11 @@
                     "time",
                     "type",
                     "no",
-                    "has"
+                    "has",
+                    "group",
+                    "measure",
+                    "sort",
+                    "limit"
                   ]
                 },
                 "uniqueItems": true
@@ -838,6 +873,25 @@
                         "$ref": "../../query.schema.json#/$defs/FilterCondition"
                       },
                       "uniqueItems": true
+                    },
+                    "groupable": {
+                      "type": "boolean"
+                    },
+                    "measures": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "count",
+                          "sum",
+                          "avg",
+                          "min",
+                          "max"
+                        ]
+                      },
+                      "uniqueItems": true
+                    },
+                    "sortable": {
+                      "type": "boolean"
                     }
                   },
                   "additionalProperties": false
@@ -887,6 +941,18 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "maxGroups": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxMeasures": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxLimit": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "additionalProperties": false
@@ -894,6 +960,91 @@
         }
       },
       "additionalProperties": false
+    },
+    "LineMeasure": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "function"
+          ],
+          "properties": {
+            "function": {
+              "const": "count"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "function",
+            "field"
+          ],
+          "properties": {
+            "function": {
+              "enum": [
+                "sum",
+                "avg",
+                "min",
+                "max"
+              ]
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "LineSort": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "field",
+            "direction"
+          ],
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "measure",
+            "direction"
+          ],
+          "properties": {
+            "measure": {
+              "$ref": "#/$defs/LineMeasure"
+            },
+            "direction": {
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

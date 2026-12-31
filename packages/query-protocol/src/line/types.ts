@@ -1,16 +1,43 @@
 import type {
   FilterColumn,
   FilterCondition,
-  FilterRule
+  FilterRule,
+  SortDirection
 } from '../protocol/types'
 
 /** A key with line semantics supplied by the protocol. The list opts into each key. */
-export type LineKey = 'source' | 'time' | 'type' | 'no' | 'has'
+export type LineKey =
+  | 'source'
+  | 'time'
+  | 'type'
+  | 'no'
+  | 'has'
+  | 'group'
+  | 'measure'
+  | 'sort'
+  | 'limit'
+
+export type LineMeasureFunction = 'count' | 'sum' | 'avg' | 'min' | 'max'
+
+/** `count` alone counts rows; with a field, the rows where that column has a value. */
+export type LineMeasure =
+  | { function: 'count'; field?: string }
+  | { function: Exclude<LineMeasureFunction, 'count'>; field: string }
+
+export type LineSort =
+  | { field: string; direction: SortDirection }
+  | { measure: LineMeasure; direction: SortDirection }
 
 export interface LineColumn extends FilterColumn {
   filterable?: boolean
   /** The comparisons and ranges this column offers. */
   filterConditions?: readonly FilterCondition[]
+  /** `group:` can name this column. */
+  groupable?: boolean
+  /** The functions `measure:` can apply to this column. */
+  measures?: readonly LineMeasureFunction[]
+  /** `sort:` can name this column in a line without `group:`. */
+  sortable?: boolean
 }
 
 export interface LineList {
@@ -18,6 +45,12 @@ export interface LineList {
   columns: readonly LineColumn[]
   /** Required to read or write the declared `time:` key. */
   timeReader?: TimeReader
+  /** The most columns `group:` takes. No maximum when absent. */
+  maxGroups?: number
+  /** The most measures `measure:` takes. No maximum when absent. */
+  maxMeasures?: number
+  /** The highest `limit:`. A higher one is refused, never lowered. */
+  maxLimit?: number
 }
 
 export type LinePeriod = 'day' | 'month' | 'year'
@@ -71,6 +104,14 @@ export interface LineQuery {
   time: LineTime | null
   type: string | null
   filters: FilterRule[]
+  /** The grouped columns, in order. Like the fields below, absent when the line does not say it. */
+  groups?: string[]
+  /** What each group is measured by. Groups without measures are counted. */
+  measures?: LineMeasure[]
+  /** One entry for now. */
+  sort?: LineSort[]
+  /** The most rows of the whole result: groups with `groups`, plain rows without. */
+  limit?: number
 }
 
 export interface LineTerm {
@@ -92,6 +133,14 @@ export type LineProblemReason =
   | 'missing-value'
   | 'unclosed-quote'
   | 'repeated'
+  /** The column exists, but the list does not offer it for this key or function. */
+  | 'not-offered'
+  /** More groups or measures, or a higher limit, than the list allows. */
+  | 'too-many'
+  /** A measure, or an order by one, without a valid `group:`. */
+  | 'needs-group'
+  /** With a group, an order by something that is not grouped or measured. */
+  | 'not-selected'
 
 export interface LineProblem {
   term: LineTerm
