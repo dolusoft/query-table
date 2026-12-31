@@ -8,6 +8,7 @@ import {
 } from './columns'
 import { groupingTerms, readGrouping, type GroupingKey } from './grouping'
 import {
+  lineName,
   markedValue,
   markOf,
   quoteLineValue,
@@ -23,13 +24,40 @@ import type {
   LineProblemReason,
   LineQuery,
   LineTerm,
+  LineWord,
   ParsedLine
 } from './types'
+
+/**
+ * The words of every list with `grammar: 2`: the keys of the language, then the
+ * names kept for keys that are decided but not built (ADR 0031).
+ */
+const LANGUAGE_WORDS: readonly LineWord[] = [
+  'source',
+  'time',
+  'type',
+  'no',
+  'has',
+  'group',
+  'measure',
+  'sort',
+  'limit',
+  'nonempty',
+  'alert',
+  'window',
+  'cooldown',
+  'threshold'
+].map(name => ({ name }))
+
+const findWord = (list: LineList, key: string): LineWord | undefined =>
+  [...(list.words ?? []), ...LANGUAGE_WORDS].find(
+    ({ name }) => name.toLowerCase() === key.toLowerCase()
+  )
 
 /** Read the declared list's line, keeping the usable query and diagnostics in text order. */
 export function parseLine(text: string, list: LineList): ParsedLine {
   const query: LineQuery = { sources: [], time: null, type: null, filters: [] }
-  const terms = tokenizeLine(text)
+  const terms = tokenizeLine(text, list)
   const problems: LineProblem[] = []
   const report = (term: LineTerm, reason: LineProblemReason) =>
     problems.push({ term, reason })
@@ -65,7 +93,25 @@ export function parseLine(text: string, list: LineList): ParsedLine {
       continue
     }
 
-    const reserved = keys.has(term.key) ? (term.key as LineKey) : undefined
+    const reserved =
+      keys.has(term.key) && !term.quotedKey ? (term.key as LineKey) : undefined
+    const word =
+      list.grammar === 2 &&
+      !reserved &&
+      !term.quotedKey &&
+      findWord(list, term.key)
+    if (word) {
+      if (!word.offered) {
+        report(term, 'not-here')
+        continue
+      }
+      query.words ??= {}
+      if (word.name in query.words) {
+        report(term, 'repeated')
+      }
+      query.words[word.name] = term.value
+      continue
+    }
     switch (reserved) {
       case 'source': {
         const value = markedValue(term)
@@ -120,7 +166,10 @@ export function parseLine(text: string, list: LineList): ParsedLine {
         const column = findColumn(list, field)
         if (!column) {
           report(term, 'unknown-key')
-        } else if (column.filterable === false || keys.has(field)) {
+        } else if (
+          column.filterable === false ||
+          (list.grammar !== 2 && keys.has(field))
+        ) {
           report(term, 'not-filterable')
         } else {
           keep([
@@ -184,7 +233,7 @@ function conditionTerm({ rules }: LineCondition, list: LineList): string[] {
     { ...column, filterDefaultCondition: 'Equal' },
     rules,
     list.reservedKeys,
-    true
+    lineName(column.field, findWord(list, column.field) !== undefined)
   )
   const { where = [] } = parseLine(terms.join(' '), list).query
   return where.length === 1 &&
@@ -215,6 +264,12 @@ export function formatLine(query: LineQuery, list: LineList): string {
     terms.push(`type:${quoteLineValue(query.type)}`)
   }
   if (list.grammar === 2) {
+    for (const { name, offered } of list.words ?? []) {
+      const text = query.words?.[name]
+      if (offered && text) {
+        terms.push(`${name}:${quoteLineValue(text)}`)
+      }
+    }
     for (const condition of query.where ?? []) {
       terms.push(...conditionTerm(condition, list))
     }

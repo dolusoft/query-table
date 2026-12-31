@@ -1,9 +1,24 @@
-import type { LineTerm } from './types'
+import type { LineList, LineTerm } from './types'
 
 const KEY_PATTERN = /^[A-Za-z_@][\w.@-]*$/
 
-/** Splits a line into its terms. A quote may open right after `key:`; it runs to the next `"`. */
-export function tokenizeLine(text: string): LineTerm[] {
+/** `"Client Name":` at the start of a term. */
+const QUOTED_NAME = /^"((?:\\.|[^"\\])+)":/s
+
+/** A column name as a term starts with it: in quotes when it is a word or not a plain name. */
+export const lineName = (field: string, isWord: boolean): string =>
+  isWord || !KEY_PATTERN.test(field)
+    ? `"${field.replace(/[\\"]/g, '\\$&')}"`
+    : field
+
+/**
+ * Splits a line into its terms. A quote may open right after `key:`; it runs to the next `"`.
+ * With `grammar: 2` a name in quotes right before a `:` is a key too.
+ */
+export function tokenizeLine(
+  text: string,
+  { grammar }: Pick<LineList, 'grammar'> = {}
+): LineTerm[] {
   const terms: LineTerm[] = []
   let index = 0
   while (index < text.length) {
@@ -25,6 +40,11 @@ export function tokenizeLine(text: string): LineTerm[] {
     if (colon > start && KEY_PATTERN.test(text.slice(start, colon))) {
       key = text.slice(start, colon).toLowerCase()
       index = colon + 1
+    }
+    const quoted = grammar === 2 && QUOTED_NAME.exec(text.slice(start))
+    if (quoted) {
+      key = quoted[1].replace(/\\(.)/gs, '$1').toLowerCase()
+      index = start + quoted[0].length
     }
     let value = ''
     let unclosed = false
@@ -60,6 +80,9 @@ export function tokenizeLine(text: string): LineTerm[] {
       start,
       end: index
     }
+    if (quoted) {
+      term.quotedKey = true
+    }
     if (unclosed) {
       term.unclosed = true
     }
@@ -87,7 +110,11 @@ export const unmark = (text: string): string =>
 
 /** The value of a term with `\,`, `\!` and `\*` inside quotes as marks (ADR 0027). */
 export function markedValue(term: LineTerm): string {
-  const written = term.raw.slice(term.key.length + 1)
+  const written = term.raw.slice(
+    term.quotedKey
+      ? QUOTED_NAME.exec(term.raw)?.[0].length
+      : term.key.length + 1
+  )
   return written.startsWith('"')
     ? written
         .slice(1, -1)
