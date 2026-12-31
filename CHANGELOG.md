@@ -19,6 +19,11 @@ A row can carry attributes of the consumer's own, and a record can have a second
 - With `grammar: 2` a list declares words of its own in `words`, for example `title:`; `parseLine` returns their text in `words` of `LineQuery`. A word, and every reserved key, is a word on every such list: one the list does not take is refused as `not-here` and never read as a column. A name in quotes is always a column, `"title":x`, and can hold a space, `"Client Name":x`; `formatLine` writes the quotes where they are needed, and `tokenizeLine(text, { grammar: 2 })` reads them. New type: `LineWord`; `LineTerm` has `quotedKey`. [Filter line guide](docs/guide/filter-line.md#words-of-a-list-and-quoted-column-names) · [ADR 0031](docs/decisions/0031-line-words.md).
 - Conformance suite revision 6: the line cases `L40` to `L69` for this grammar.
 
+### Fixed
+
+- A virtual table keeps its drawn rows while it is hidden (a tab that is not shown, `KeepAlive`). It measured the hidden rows as 0 tall and came back scrolled far down the list ([C-85](contract/rules.md#c-85-scroll-element)).
+- `scrollToIndex` draws its row while the browser tab is in the background ([C-85](contract/rules.md#c-85-scroll-element)).
+
 ### Upgrade notes
 
 - A table without `rowAttributes` and without a `details-<field>` slot draws as in 3.27.

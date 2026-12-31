@@ -234,6 +234,8 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
   }
 
   const body = () => o.table.value?.tBodies[0] ?? null
+  const hasSize = (table: HTMLTableElement | null) =>
+    table !== null && table.getBoundingClientRect().height > 0
 
   /** The drawn data row at a center position. */
   const rowElement = (tbody: HTMLElement, position: number) => {
@@ -327,6 +329,7 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
   const ready = shallowRef(false)
   let container: Container | null = null
   let frame = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
   /** The first visible item and its top before the window moved (C-84). */
   let anchor: { position: number; top: number } | null = null
   /**
@@ -562,9 +565,14 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
   }
 
   const update = () => {
-    frame = 0
+    cancelUpdate()
     const tbody = body()
     if (!tbody || !container || printing.value) {
+      return
+    }
+    // Out of the layout (a tab that is not shown) every row is 0 tall: the
+    // window and the heights stay, and `watchShown` comes back here (C-85).
+    if (!hasSize(o.table.value)) {
       return
     }
     measure(tbody)
@@ -596,9 +604,30 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
     range.value = next
   }
 
+  const cancelUpdate = () => {
+    cancelAnimationFrame(frame)
+    clearTimeout(timer)
+    frame = 0
+    timer = undefined
+  }
+
+  /** A hidden page draws no frames: a short timer stands in for one (C-85). */
   const schedule = () => {
-    if (!frame) {
+    if (frame || timer !== undefined) {
+      return
+    }
+    if (document.hidden) {
+      timer = setTimeout(update, 16)
+    } else {
       frame = requestAnimationFrame(update)
+    }
+  }
+
+  /** The page was hidden while an update waited for its frame. */
+  const onPageHidden = () => {
+    if (frame && document.hidden) {
+      cancelUpdate()
+      schedule()
     }
   }
 
@@ -791,7 +820,7 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
   /**
    * Watches the table for coming into the layout: a table mounted inside
    * `display: none` has no scrolling ancestor yet, so the container is
-   * looked for again once it has a size.
+   * looked for again, and the window computed again, once it has a size.
    */
   let shown: ResizeObserver | null = null
   let hadSize = false
@@ -806,12 +835,12 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
     if (!table || typeof ResizeObserver === 'undefined') {
       return
     }
-    hadSize = table.getBoundingClientRect().height > 0
+    hadSize = hasSize(table)
     shown = new ResizeObserver(() => {
-      const hasSize = table.getBoundingClientRect().height > 0
-      if (hasSize !== hadSize) {
-        hadSize = hasSize
-        if (hasSize) {
+      const nowHasSize = hasSize(table)
+      if (nowHasSize !== hadSize) {
+        hadSize = nowHasSize
+        if (nowHasSize) {
           attach()
         }
       }
@@ -989,7 +1018,11 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
       removeEventListener('beforeprint', startPrint)
       removeEventListener('afterprint', endPrint)
       printMedia = null
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onPageHidden)
+      }
       if (on && typeof window !== 'undefined') {
+        document.addEventListener('visibilitychange', onPageHidden)
         addEventListener('beforeprint', startPrint)
         addEventListener('afterprint', endPrint)
         printMedia = window.matchMedia?.('print') ?? null
@@ -1002,7 +1035,8 @@ export const useRowWindow = <T extends object>(o: RowWindowOptions<T>) => {
   onBeforeUnmount(() => {
     detach()
     watchShown(null)
-    cancelAnimationFrame(frame)
+    cancelUpdate()
+    document.removeEventListener('visibilitychange', onPageHidden)
     rowsObserver?.disconnect()
     printMedia?.removeEventListener('change', onPrintMedia)
     removeEventListener('beforeprint', startPrint)
