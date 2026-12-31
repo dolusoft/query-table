@@ -85,6 +85,7 @@ export interface Column {
     reorderable?: boolean;
     resizable?: boolean;
     sortable?: boolean;
+    spanDetails?: boolean;
     title?: string;
     type?: ColumnType;
     width?: string;
@@ -380,6 +381,9 @@ export { RangeCondition }
 export { RangeFilterRule }
 
 // @public
+export type RowAttributes = Record<`data-${string}` | `aria-${string}`, string | number | undefined>;
+
+// @public
 export interface RowExpansionPayload<T> {
     expanded: boolean;
     row: T;
@@ -502,6 +506,7 @@ export interface TableProps<T extends object = Record<string, unknown>, Q extend
     query: Q;
     reorderable?: boolean;
     resizable?: boolean;
+    rowAttributes?: (row: T, index: number) => RowAttributes | null | undefined;
     rowExpandable?: (row: T, index: number) => boolean;
     rowKey?: (keyof T & string) | ((row: T, index: number) => string | number);
     rowKind?: (row: T, index: number) => string | null | undefined;
@@ -542,6 +547,7 @@ export interface TableSlots<T> {
     'load-more'?(props: LoadMoreSlotProps): unknown;
     [key: `header-${string}`]: ((props: HeaderSlotProps) => unknown) | undefined;
     [key: `cell-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined;
+    [key: `details-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined;
     empty?(): unknown;
     group?(props: GroupSlotProps<T>): unknown;
     loading?(): unknown;

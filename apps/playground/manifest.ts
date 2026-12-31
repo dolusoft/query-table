@@ -615,6 +615,20 @@ export const pages: PlaygroundPage[] = [
     rules: ['C-130']
   },
   {
+    id: 'details-row',
+    title: 'Details row and row attributes',
+    navTitle: 'Details row',
+    summary:
+      'Log sources with a second line: a `details-<field>` slot draws a row under every record whose cells follow the columns, and `spanDetails` lets the status cover both. `rowAttributes` writes the record’s key as `data-row-key` and marks the one open in the side panel, which the page’s CSS reads.',
+    example: 'DetailsRow',
+    api: {
+      props: ['rowAttributes'],
+      slots: ['details-<field>'],
+      types: ['RowAttributes']
+    },
+    rules: ['C-134', 'C-135']
+  },
+  {
     id: 'row-reorder',
     title: 'Reordering rows',
     navTitle: 'Row order',

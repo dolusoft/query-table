@@ -726,6 +726,16 @@ th[data-filtered] .qt-filter-input {
     background-color: color-mix(in oklab, var(--muted) 50%, var(--background));
   }
 }
+/* own: a row and its details row are one record, with no line between them
+   (C-135). */
+.qt-table tbody > tr:has(+ .qt-details-row) {
+  border-bottom-width: 0;
+}
+/* own: the second line of a record is muted and close to the first. */
+.qt-table tbody > .qt-details-row > td {
+  padding-top: 0;
+  color: var(--muted-foreground);
+}
 /* own: the subtable slot wraps its text. */
 .qt-subtable-row td {
   white-space: normal;

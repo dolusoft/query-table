@@ -37,6 +37,10 @@ export interface RowCell {
   role: string | undefined
   /** `cell-<field>` when the consumer gives that slot, else `null`. */
   slot: string | null
+  /** `details-<field>` when the consumer gives that slot, else `null`. */
+  details: string | null
+  /** The cell covers the details row too (`Column.spanDetails`, C-135). */
+  spans: boolean
   /** The `td` attributes before `data-flash`, in the order 3.10 wrote them. */
   attrs: Record<string, unknown>
 }
@@ -195,6 +199,11 @@ export const tableRow = defineComponent({
     pinned: needed<RowPinned>(),
     /** `data-row-kind` (C-97); `undefined` for none. */
     kind: value<string | undefined>(),
+    /**
+     * `rowAttributes` of the row (C-134) as JSON: a string, so equal
+     * attributes draw no row again. `undefined` without the prop.
+     */
+    attributes: value<string | undefined>(),
     selected: needed<boolean>(),
     /** The checkbox can be used; `disabled` otherwise (C-130). */
     selectable: needed<boolean>(),
@@ -250,6 +259,10 @@ export const tableRow = defineComponent({
         createElementBlock(
           'tr',
           {
+            // First, so a name the table writes itself is the table's (C-134).
+            ...(props.attributes === undefined
+              ? undefined
+              : (JSON.parse(props.attributes) as object)),
             role: props.roles ? 'row' : undefined,
             'data-row-index': index,
             'aria-rowindex': props.aria,
@@ -460,7 +473,8 @@ export const tableRow = defineComponent({
               128 /* KEYED_FRAGMENT */
             ))
           ],
-          8 /* PROPS */,
+          // The consumer's names are not known here: patch every attribute.
+          props.attributes === undefined ? 8 /* PROPS */ : 16 /* FULL_PROPS */,
           rowDynamic
         )
       )

@@ -34,6 +34,7 @@ This is the public contract of `@dolusoft/query-table`: the component surface, t
 | `rowExpandable` | `((row: T, index: number) => boolean)` |  | `undefined` | Which rows can expand, with `hasSubtable` (C-98): called with the row and its index in `rows`. A row it returns `false` for gets an empty expand cell (no button), never draws the `subtable` slot, is skipped by `expandAll()` and ignores its `isExpanded` field. Absent, every row can expand. |
 | `expandMode` | `ExpandMode` |  | `"multiple"` | How many rows may be open, with `hasSubtable` (C-123). `'single'` is an accordion: opening a row closes the open one (`rowExpansionChange` tells the closed row first), the `isExpanded` seed opens only the first row that asks, and `expandAll()` does nothing. Defaults to `'multiple'`. |
 | `rowKind` | `((row: T, index: number) => string \| null \| undefined)` |  | `undefined` | A kind for a row, written as `data-row-kind` on its `tr` (C-97): called with the row and its index in `rows`. Data, not styling: the table draws nothing by it, and the consumer's CSS selects `tr[data-row-kind="total"]`. An empty string, `null` or `undefined` writes no attribute. |
+| `rowAttributes` | `((row: T, index: number) => RowAttributes \| null \| undefined)` |  | `undefined` | Attributes of your own on the row's `tr` (C-134): called with the row and its index in `rows`. Only `data-*` and `aria-*` names are written, so no class and no style; an attribute the table writes on the row itself wins. For a test or an integration that has to find a record, and for state your CSS reads (`tr[data-open]`). |
 | `groupBy` | `((row: T, index: number) => string \| number \| null \| undefined)` |  | `undefined` | Group the rows (C-103): called with each row that is not pinned and its index in `rows`, it returns the row's group key. A run of consecutive rows with the same key is one group, drawn under one `tr.qt-group-row` that holds the `group` slot; the table never reorders, so sort the rows by group yourself. `null` or `undefined` puts a row in no group. Group rows are not rows of `rows`: indexes, the selection and `scrollToIndex` count only the rows given. |
 | `hasRightPanel` | `boolean` |  | `false` | Add a column with a button that emits `rowRightPanelClick`. Defaults to `false`. |
 | `rowKey` | `(keyof T & string) \| ((row: T, index: number) => string \| number)` |  | `undefined` | Identity of a row, for expansion state and for the rendered row (a row keeps the state of its `subtable` components when `rows` reorder): a property name or a function. A string is a direct property read, not a dotted path; use the function form for a nested value. Keys must be unique. Without it the row index is the identity and the expansion state resets whenever `rows` changes. |
@@ -85,6 +86,7 @@ This is the public contract of `@dolusoft/query-table`: the component surface, t
 | `icon-preview` | `none` | The icon of `CellPreview`'s button inside this table (C-131). |
 | `header-<field>` | `((props: HeaderSlotProps) => unknown)` | Header content of one column: `header-${column.field}`. It replaces the sort button or the title only; the header cell, its filter row and its resize handle stay. Draw a sort control with `toggleSort` if you want one. |
 | `cell-<field>` | `((props: CellSlotProps<T>) => unknown)` | Cell content of one column: `cell-${column.field}`. |
+| `details-<field>` | `((props: CellSlotProps<T>) => unknown)` | Second line of a record under one column: `details-${column.field}` (C-135). With at least one of a drawn column every data row is followed by a `tr.qt-details-row`, always open, whose cells follow the columns. |
 
 ### Exposed
 
@@ -300,7 +302,22 @@ export interface Column {
   filterDefaultCondition?: FilterCondition
   /** Allow sorting by this column (needs table `sortable`). Defaults to `true`. */
   sortable?: boolean
+  /**
+   * With a `details-<field>` slot of another column: this column's cell
+   * covers the data row and the details row under it (C-135). Defaults to
+   * `false`.
+   */
+  spanDetails?: boolean
 }
+
+/**
+ * Attributes of a row's `tr` (`rowAttributes`, C-134): `data-*` and `aria-*`
+ * names only; `undefined` writes no attribute.
+ */
+export type RowAttributes = Record<
+  `data-${string}` | `aria-${string}`,
+  string | number | undefined
+>
 
 /** One row of the totals block under the body. */
 export interface FooterRow {
@@ -457,6 +474,14 @@ export interface TableProps<
    * writes no attribute.
    */
   rowKind?: (row: T, index: number) => string | null | undefined
+  /**
+   * Attributes of your own on the row's `tr` (C-134): called with the row
+   * and its index in `rows`. Only `data-*` and `aria-*` names are written, so
+   * no class and no style; an attribute the table writes on the row itself
+   * wins. For a test or an integration that has to find a record, and for
+   * state your CSS reads (`tr[data-open]`).
+   */
+  rowAttributes?: (row: T, index: number) => RowAttributes | null | undefined
   /**
    * Group the rows (C-103): called with each row that is not pinned and its
    * index in `rows`, it returns the row's group key. A run of consecutive
@@ -1072,6 +1097,12 @@ export interface TableSlots<T> {
   [key: `header-${string}`]: ((props: HeaderSlotProps) => unknown) | undefined
   /** Cell content of one column: `cell-${column.field}`. */
   [key: `cell-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined
+  /**
+   * Second line of a record under one column: `details-${column.field}`
+   * (C-135). With at least one of a drawn column every data row is followed
+   * by a `tr.qt-details-row`, always open, whose cells follow the columns.
+   */
+  [key: `details-${string}`]: ((props: CellSlotProps<T>) => unknown) | undefined
 }
 
 /** What a template ref to the table exposes. */
@@ -1931,7 +1962,7 @@ Source: own
 
 #### C-83 Virtual rows
 
-With `virtual` the body draws only the rows that fall in the visible part of the scroll container (C-85) and `overscan` rows on each side (default `10`). A row and its open `qt-subtable-row` are one item. One `tr.qt-virtual-spacer` above the drawn rows and one below hold the height of the items left out: it is `aria-hidden="true"`, has one empty cell spanning every column, carries its height as an inline `height` and is not drawn while that height is `0`. The drawn rows keep their index in `rows`: `data-row-index`, the `rowIndex` of the `cell-<field>` and `subtable` slots and of `cellContextMenu` (C-28) are the same as without `virtual`, and a row keeps its key (C-26). Pinned rows (C-74) are always drawn, the top ones before the upper spacer and the bottom ones after the lower spacer, and the `loading`, `empty` and `load-more` rows follow them. There is no threshold: with `virtual` the table always draws a window, whatever the number of rows. The options of `virtual` are compared by value: a new object with the same values draws nothing again. The selection (C-64) is over the rows given, drawn or not. Without `virtual` the body is the one of 3.1. Nothing here emits `update:query`.
+With `virtual` the body draws only the rows that fall in the visible part of the scroll container (C-85) and `overscan` rows on each side (default `10`). A row, its details row (C-135) and its open `qt-subtable-row` are one item. One `tr.qt-virtual-spacer` above the drawn rows and one below hold the height of the items left out: it is `aria-hidden="true"`, has one empty cell spanning every column, carries its height as an inline `height` and is not drawn while that height is `0`. The drawn rows keep their index in `rows`: `data-row-index`, the `rowIndex` of the `cell-<field>` and `subtable` slots and of `cellContextMenu` (C-28) are the same as without `virtual`, and a row keeps its key (C-26). Pinned rows (C-74) are always drawn, the top ones before the upper spacer and the bottom ones after the lower spacer, and the `loading`, `empty` and `load-more` rows follow them. There is no threshold: with `virtual` the table always draws a window, whatever the number of rows. The options of `virtual` are compared by value: a new object with the same values draws nothing again. The selection (C-64) is over the rows given, drawn or not. Without `virtual` the body is the one of 3.1. Nothing here emits `update:query`.
 
 Source: own
 
@@ -2017,7 +2048,7 @@ Source: own
 
 #### C-97 Row kind
 
-With `rowKind` the table calls it with each drawn row and its index in `rows`, and writes the string it returns as `data-row-kind` on that row's `tr` (a pinned row included, C-74, and a row of a virtual body when it is drawn, C-83). An empty string, `null` or `undefined` writes no attribute; without `rowKind` no row carries it. The kind is data: the table draws nothing by it and its value changes nothing else, so a skin gives a row of a kind its look (`tr[data-row-kind="total"]`). The subtable row of a row does not carry it. The table takes no class or style per row (P5); this attribute is the hook.
+With `rowKind` the table calls it with each drawn row and its index in `rows`, and writes the string it returns as `data-row-kind` on that row's `tr` (a pinned row included, C-74, and a row of a virtual body when it is drawn, C-83). An empty string, `null` or `undefined` writes no attribute; without `rowKind` no row carries it. The kind is data: the table draws nothing by it and its value changes nothing else, so a skin gives a row of a kind its look (`tr[data-row-kind="total"]`). The details row of a row carries it too (C-135), its subtable row does not. The table takes no class or style per row (P5); this attribute is the hook.
 
 Source: own
 
@@ -2237,6 +2268,18 @@ With `rowReorderable` and `rowKey` the table draws a utility column before the o
 
 Source: own
 
+#### C-134 Row attributes
+
+With `rowAttributes` the table calls it with each drawn row and its index in `rows`, and writes what it returns on that row's `tr` (a pinned row included, C-74, and a row of a virtual body when it is drawn, C-83). Only names that start with `data-` or `aria-` are written: a `class`, a `style`, an `id`, a `role` or a listener is dropped, since the table takes no class or style per row (P5). `undefined` writes no attribute, and `null` or `undefined` in place of the object writes none at all. An attribute the table can write on a data row itself (`data-row-index`, `aria-rowindex`, `data-pinned-row`, `data-row-kind`, `data-expanded`, `data-selected`, `data-flash`, `data-dragging`, `data-drop`) is always the table's, also while the table does not write it. The attributes are compared by value: an equal answer draws no row again (C-106). The details row (C-135) and the subtable row of a record do not carry them, so an attribute that names a record names one row. The names are the consumer's: they are not in the DOM contract, and a skin made for the table does not select them. Without `rowAttributes` the markup is the one of 3.27.
+
+Source: own
+
+#### C-135 Details row
+
+With a `details-<field>` slot of a drawn column every data row is followed by one `tr.qt-details-row`, always open, before its subtable row. It has one empty `td` per utility column and one `td` per drawn column in drawing order, with the `data-field`, `data-type` and pinning attributes of the column's cell; a column with the slot shows it, the others are empty. The slot receives what `cell-<field>` receives (C-27), and is called again only when its record's values change or something it read changes (C-106, C-107). A column with `spanDetails` has one cell over both rows (`rowspan="2"`), and none in the details row. The details row carries `data-selected`, `data-expanded`, `data-row-kind` and `data-pinned-row` of its record, so a skin can paint the two as one, and no `data-row-index`: it is not a row of `rows`. So row navigation passes over it (C-109), `cellContextMenu` is not emitted for it (C-28), a row dropped on it goes after its record (C-133), and it does not count for column widths (C-99). With `virtual` it is part of the item of its row (C-83): it is measured with it, `virtual.rowHeight` is the height of the whole item, and `aria-rowcount` and `aria-rowindex` count it as they count a subtable row (C-86). `DataTable` passes the slots on (C-124). Without a `details-<field>` slot of a drawn column there is no details row, `spanDetails` does nothing and the markup is the one of 3.27.
+
+Source: own
+
 ## DOM contract
 
 The classes and attributes below are the only hooks a skin can select. The table writes no stylesheet.
@@ -2264,6 +2307,7 @@ The classes and attributes below are the only hooks a skin can select. The table
 | `qt-select-row` | `td > input` | Selection checkbox of a row, drawn when `selection` is given (C-64). |
 | `qt-select-all` | `th > input` | Checkbox in the header of the selection column: selects or deselects every row of the page (C-64). |
 | `qt-subtable-row` | `tbody > tr` | Row holding the `subtable` slot of an expanded row. |
+| `qt-details-row` | `tbody > tr` | With a `details-<field>` slot of a drawn column: the second row of a record, right under its data row (C-135). |
 | `qt-empty-row` | `tbody > tr` | Row holding the `empty` slot. |
 | `qt-loading-row` | `tbody > tr` | Last row of the body while `loading` is on, holding the `loading` slot in one cell that spans every column. Place it over the rows in your CSS. |
 | `qt-resize-handle` | `th > div` | Resize handle of a resizable column: a focusable `role="separator"`, the last child of the header cell. Position it at the cell edge in your CSS. |
@@ -2301,8 +2345,8 @@ The classes and attributes below are the only hooks a skin can select. The table
 | `data-filtered` | `th, .qt-filter-button` | Present when the column has at least one rule. |
 | `data-row-index` | `tbody > tr` | Index of the row in `rows`. The table reads it to tell which row was right-clicked. |
 | `data-expanded` | `tbody > tr` | Present on an expanded row. |
-| `data-pinned-row` | `tbody > tr` | `top` or `bottom` on a pinned row and on its subtable row (C-74). |
-| `data-row-kind` | `tbody > tr[data-row-index]` | With `rowKind`: the kind it returns for the row, such as `total`, when not empty (C-97). Data, not styling: the table draws nothing by it; a skin selects `tr[data-row-kind="total"]`. |
+| `data-pinned-row` | `tbody > tr` | `top` or `bottom` on a pinned row and on its details and subtable rows (C-74). |
+| `data-row-kind` | `tbody > tr` | With `rowKind`, on a data row and its details row: the kind it returns for the row, such as `total`, when not empty (C-97). Data, not styling: the table draws nothing by it; a skin selects `tr[data-row-kind="total"]`. |
 | `data-selected` | `tbody > tr` | Present on a selected row (C-64). |
 | `data-pinned` | `th, td` | Empty on every cell of a column pinned to the left (header, body, footer) and, while some column is pinned to the left, on the utility cells; the cell also carries `--qt-pin-left`. `right` on a column pinned to the right (C-71). |
 | `data-pinned` | `th[data-pinned="right"], td[data-pinned="right"]` | Value `right`: a cell of a column pinned to the right (header, body, footer); it also carries `--qt-pin-right` (C-71). |

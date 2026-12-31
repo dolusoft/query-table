@@ -50,6 +50,7 @@ const groups = [
     ids: [
       'row-expansion',
       'row-kind',
+      'details-row',
       'row-selectable',
       'row-pinning',
       'row-reorder',

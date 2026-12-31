@@ -1,5 +1,6 @@
 import { onBeforeUnmount, shallowRef, watch, watchEffect, type Ref } from 'vue'
 
+import { isRowPart } from '../body/row-part'
 import type { RowReorderPayload, ScrollToIndexOptions } from '../contract'
 import { warn } from '../core/dev-warning'
 import type { BodyRow } from '../use-query-table'
@@ -131,9 +132,12 @@ export const useRowReorder = <T>(o: RowReorderOptions<T>) => {
       return null
     }
     let place: 'before' | 'after' = 'after'
-    if (tr.classList.contains('qt-subtable-row')) {
-      // An open row's subtable is its own: dropping on it places after it.
-      tr = tr.previousElementSibling as HTMLTableRowElement | null
+    if (isRowPart(tr)) {
+      // A row's details and its open subtable are its own: dropping on them
+      // places after it.
+      while (tr && isRowPart(tr)) {
+        tr = tr.previousElementSibling as HTMLTableRowElement | null
+      }
     } else {
       const box = tr.getBoundingClientRect()
       place = y < box.top + box.height / 2 ? 'before' : 'after'
