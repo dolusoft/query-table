@@ -1,6 +1,6 @@
 # 0030 One term of the filter line is one condition
 
-Status: Proposed (2026-12-31). The meaning is decided by Enes, who owns the query language ([frontendx#4751](https://github.com/dolusoft/frontendx/issues/4751#issuecomment-8249315255), D-07: a comma means "or", separate terms mean "and", a bare value means "equal"). How the package carries it is proposed here. Extends [ADR 0026](0026-filter-line.md). No principle changes.
+Status: Accepted (2026-12-31) by Enes, who owns the query language. The meaning was decided before ([frontendx#4751](https://github.com/dolusoft/frontendx/issues/4751#issuecomment-8249315255), D-07: a comma means "or", separate terms mean "and", a bare value means "equal"). This record says how the package carries it. Extends [ADR 0026](0026-filter-line.md). No principle changes.
 
 ## Context
 
