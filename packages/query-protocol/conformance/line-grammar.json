@@ -75,6 +75,87 @@
           }
         ]
       }
+    },
+    "logs": {
+      "reservedKeys": [
+        "time",
+        "no",
+        "group",
+        "measure",
+        "sort",
+        "limit"
+      ],
+      "columns": [
+        {
+          "field": "g_type",
+          "type": "string",
+          "filterDefaultCondition": "Equal",
+          "groupable": true
+        },
+        {
+          "field": "g_outcome",
+          "type": "string",
+          "filterDefaultCondition": "Equal",
+          "groupable": true
+        },
+        {
+          "field": "group",
+          "type": "string",
+          "filterDefaultCondition": "Equal",
+          "groupable": true
+        },
+        {
+          "field": "src_ip",
+          "type": "ip",
+          "groupable": true
+        },
+        {
+          "field": "Bytes",
+          "type": "integer",
+          "sortable": true,
+          "measures": [
+            "sum",
+            "avg",
+            "min",
+            "max"
+          ]
+        },
+        {
+          "field": "note",
+          "type": "string"
+        }
+      ],
+      "maxGroups": 2,
+      "maxMeasures": 2,
+      "maxLimit": 50,
+      "time": {
+        "nowMs": 172800000,
+        "offsetMinutes": 180,
+        "presets": [
+          {
+            "id": "last1hour",
+            "alias": "1h",
+            "durationMs": 3600000
+          },
+          {
+            "id": "last24hours",
+            "alias": "24h",
+            "durationMs": 86400000
+          }
+        ]
+      }
+    },
+    "logs-without-group-keys": {
+      "reservedKeys": [
+        "no"
+      ],
+      "columns": [
+        {
+          "field": "group",
+          "type": "string",
+          "filterDefaultCondition": "Equal"
+        }
+      ]
     }
   },
   "cases": [
@@ -704,6 +785,656 @@
               "raw": "port:\"80\\,443\"",
               "start": 0,
               "end": 14
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L21",
+      "title": "the target line of ADR 0028",
+      "text": "time:24h g_type:authentication g_outcome:failure group:src_ip measure:count sort:-count limit:10",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": {
+            "preset": "last24hours",
+            "startMs": 86400000,
+            "endMs": 172800000
+          },
+          "type": null,
+          "filters": [
+            {
+              "field": "g_type",
+              "condition": "Equal",
+              "value": "authentication"
+            },
+            {
+              "field": "g_outcome",
+              "condition": "Equal",
+              "value": "failure"
+            }
+          ],
+          "groups": [
+            "src_ip"
+          ],
+          "measures": [
+            {
+              "function": "count"
+            }
+          ],
+          "sort": [
+            {
+              "measure": {
+                "function": "count"
+              },
+              "direction": "desc"
+            }
+          ],
+          "limit": 10
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L22",
+      "title": "a group takes the declared spelling, and a name given twice counts once",
+      "text": "group:SRC_IP,g_type,src_ip",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip",
+            "g_type"
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L23",
+      "title": "the order of the terms does not matter",
+      "text": "sort:-sum(BYTES) measure:sum(bytes),COUNT group:src_ip",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ],
+          "measures": [
+            {
+              "function": "sum",
+              "field": "Bytes"
+            },
+            {
+              "function": "count"
+            }
+          ],
+          "sort": [
+            {
+              "measure": {
+                "function": "sum",
+                "field": "Bytes"
+              },
+              "direction": "desc"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L24",
+      "title": "without a measure the implied count can be sorted on",
+      "text": "group:src_ip sort:-count",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ],
+          "sort": [
+            {
+              "measure": {
+                "function": "count"
+              },
+              "direction": "desc"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L25",
+      "title": "a grouped column can be sorted on",
+      "text": "group:src_ip sort:src_ip limit:5",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ],
+          "sort": [
+            {
+              "field": "src_ip",
+              "direction": "asc"
+            }
+          ],
+          "limit": 5
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L26",
+      "title": "a plain search can have an order and a limit",
+      "text": "sort:-bytes limit:20",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "sort": [
+            {
+              "field": "Bytes",
+              "direction": "desc"
+            }
+          ],
+          "limit": 20
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L27",
+      "title": "the last valid term of a key counts",
+      "text": "group:src_ip limit:10 group:g_type limit:20",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "g_type"
+          ],
+          "limit": 20
+        },
+        "problems": [
+          {
+            "reason": "repeated",
+            "term": {
+              "key": "group",
+              "value": "g_type",
+              "raw": "group:g_type",
+              "start": 22,
+              "end": 34
+            }
+          },
+          {
+            "reason": "repeated",
+            "term": {
+              "key": "limit",
+              "value": "20",
+              "raw": "limit:20",
+              "start": 35,
+              "end": 43
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L28",
+      "title": "a list without the key reads a column of that name",
+      "text": "group:admins no:group",
+      "list": "logs-without-group-keys",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [
+            {
+              "field": "group",
+              "condition": "Equal",
+              "value": "admins"
+            },
+            {
+              "field": "group",
+              "condition": "IsNull"
+            }
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L29",
+      "title": "a declared key wins over a column of that name",
+      "text": "group:admins no:group",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "group",
+              "value": "admins",
+              "raw": "group:admins",
+              "start": 0,
+              "end": 12
+            }
+          },
+          {
+            "reason": "not-filterable",
+            "term": {
+              "key": "no",
+              "value": "group",
+              "raw": "no:group",
+              "start": 13,
+              "end": 21
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L30",
+      "title": "a name in a value is always a column",
+      "text": "group:group",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "group"
+          ]
+        },
+        "problems": []
+      }
+    },
+    {
+      "id": "L31",
+      "title": "a measure needs a group",
+      "text": "measure:count sort:-count",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "needs-group",
+            "term": {
+              "key": "measure",
+              "value": "count",
+              "raw": "measure:count",
+              "start": 0,
+              "end": 13
+            }
+          },
+          {
+            "reason": "needs-group",
+            "term": {
+              "key": "sort",
+              "value": "-count",
+              "raw": "sort:-count",
+              "start": 14,
+              "end": 25
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L32",
+      "title": "a measure needs a valid group",
+      "text": "group:nope measure:count",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "group",
+              "value": "nope",
+              "raw": "group:nope",
+              "start": 0,
+              "end": 10
+            }
+          },
+          {
+            "reason": "needs-group",
+            "term": {
+              "key": "measure",
+              "value": "count",
+              "raw": "measure:count",
+              "start": 11,
+              "end": 24
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L33",
+      "title": "with a group the order names something selected",
+      "text": "group:src_ip sort:g_type sort:-sum(bytes)",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ]
+        },
+        "problems": [
+          {
+            "reason": "not-selected",
+            "term": {
+              "key": "sort",
+              "value": "g_type",
+              "raw": "sort:g_type",
+              "start": 13,
+              "end": 24
+            }
+          },
+          {
+            "reason": "not-selected",
+            "term": {
+              "key": "sort",
+              "value": "-sum(bytes)",
+              "raw": "sort:-sum(bytes)",
+              "start": 25,
+              "end": 41
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L34",
+      "title": "a column offers each use itself",
+      "text": "group:note measure:sum(note) sort:note",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "not-offered",
+            "term": {
+              "key": "group",
+              "value": "note",
+              "raw": "group:note",
+              "start": 0,
+              "end": 10
+            }
+          },
+          {
+            "reason": "not-offered",
+            "term": {
+              "key": "measure",
+              "value": "sum(note)",
+              "raw": "measure:sum(note)",
+              "start": 11,
+              "end": 28
+            }
+          },
+          {
+            "reason": "not-offered",
+            "term": {
+              "key": "sort",
+              "value": "note",
+              "raw": "sort:note",
+              "start": 29,
+              "end": 38
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L35",
+      "title": "a measure is count or a known function of a column",
+      "text": "group:src_ip measure:sum measure:median(bytes) measure:event_count",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ]
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "measure",
+              "value": "sum",
+              "raw": "measure:sum",
+              "start": 13,
+              "end": 24
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "measure",
+              "value": "median(bytes)",
+              "raw": "measure:median(bytes)",
+              "start": 25,
+              "end": 46
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "measure",
+              "value": "event_count",
+              "raw": "measure:event_count",
+              "start": 47,
+              "end": 66
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L36",
+      "title": "a value above a maximum is refused, never lowered",
+      "text": "group:src_ip,g_type,g_outcome limit:500",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "too-many",
+            "term": {
+              "key": "group",
+              "value": "src_ip,g_type,g_outcome",
+              "raw": "group:src_ip,g_type,g_outcome",
+              "start": 0,
+              "end": 29
+            }
+          },
+          {
+            "reason": "too-many",
+            "term": {
+              "key": "limit",
+              "value": "500",
+              "raw": "limit:500",
+              "start": 30,
+              "end": 39
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L37",
+      "title": "a limit is a whole number from 1, digits only",
+      "text": "limit:0 limit:-5 limit:1e2 limit:",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": []
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "limit",
+              "value": "0",
+              "raw": "limit:0",
+              "start": 0,
+              "end": 7
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "limit",
+              "value": "-5",
+              "raw": "limit:-5",
+              "start": 8,
+              "end": 16
+            }
+          },
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "limit",
+              "value": "1e2",
+              "raw": "limit:1e2",
+              "start": 17,
+              "end": 26
+            }
+          },
+          {
+            "reason": "missing-value",
+            "term": {
+              "key": "limit",
+              "value": "",
+              "raw": "limit:",
+              "start": 27,
+              "end": 33
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L38",
+      "title": "an order names one thing",
+      "text": "group:src_ip sort:-count,src_ip",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ]
+        },
+        "problems": [
+          {
+            "reason": "bad-value",
+            "term": {
+              "key": "sort",
+              "value": "-count,src_ip",
+              "raw": "sort:-count,src_ip",
+              "start": 13,
+              "end": 31
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "L39",
+      "title": "the alert words are ordinary names",
+      "text": "group:src_ip threshold:100",
+      "list": "logs",
+      "expect": {
+        "query": {
+          "sources": [],
+          "time": null,
+          "type": null,
+          "filters": [],
+          "groups": [
+            "src_ip"
+          ]
+        },
+        "problems": [
+          {
+            "reason": "unknown-key",
+            "term": {
+              "key": "threshold",
+              "value": "100",
+              "raw": "threshold:100",
+              "start": 13,
+              "end": 26
             }
           }
         ]

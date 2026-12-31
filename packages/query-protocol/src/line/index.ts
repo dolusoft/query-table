@@ -8,6 +8,7 @@ export type {
   NoValueFilterRule,
   RangeCondition,
   RangeFilterRule,
+  SortDirection,
   ValueCondition,
   ValueFilterRule
 } from '../protocol/types'
@@ -17,11 +18,14 @@ export type {
   LineColumn,
   LineKey,
   LineList,
+  LineMeasure,
+  LineMeasureFunction,
   LinePeriod,
   LinePreset,
   LineProblem,
   LineProblemReason,
   LineQuery,
+  LineSort,
   LineTerm,
   LineTime,
   LineTimeRange,

@@ -15,7 +15,8 @@
     "3.20.0 (ADR 0023, #99, 2026-11-19): skin 4470 B, the reference skin's stylesheet (`@dolusoft/query-table-skin/table.css`, 18418 B raw) measured as it is: no app is built, the file is what a consumer downloads. 52 tokens, the table's own parts and the cell components, light and dark. Budget 4694 B (measure plus 5%), ceiling 5500 B (measure times 1.2 rounded up to 500 B).",
     "3.23.0 (ADR 0025, #253, 2026-11-25): skin 4624 B, now measured at `packages/vue/dist/table.css`: the stylesheet moved into the Vue package as `@dolusoft/query-table/table.css`, 52 tokens unchanged (3.21 and 3.22 had grown it to 4632 B). Budget and ceiling unchanged.",
     "3.24.1 (#263, C-16, 2026-11-26): core 19499 B (+160 B over the 19339 B of 3.24.0). A number or integer filter input reads decimal notation only (+49 B), and a number shown in an input is written in decimal notation so that its text reads back (+111 B). It is over the 19482 B budget and 1 B under the 19500 B ceiling, so the ceiling is raised as #171 proposed, measure x 1.05 rounded up to the next 500 B, 20500 B (K7: size is not a blocker). Budget set to measure plus 5%. protocol 2259 B and filter-input 13278 B stay within their budgets.",
-    "ADR 0026: first measurement of protocol-line, 4735 B gzip for parse, format, tokenize and value quoting. Budget is the measurement plus 5%, with a 5000 B ceiling. Existing fixture budgets and ceilings stand."
+    "ADR 0026: first measurement of protocol-line, 4735 B gzip for parse, format, tokenize and value quoting. Budget is the measurement plus 5%, with a 5000 B ceiling. Existing fixture budgets and ceilings stand.",
+    "3.27.0 (ADR 0028, 2026-12-30): protocol-line 5993 B (+1258 B over the 4735 B of ADR 0026, the escapes of 3.26 included). The keys `group`, `measure`, `sort` and `limit`: reading them against what the list offers, the checks between them once the whole line is read, and writing them back. Budget set to measure plus 5%; it is over its 5000 B ceiling, raised to measure x 1.05 rounded up to the next 500 B (K7): 6500 B. The other fixtures do not import /line and stay in their budgets."
   ],
   "fixtures": {
     "protocol": {
@@ -29,9 +30,9 @@
       "ceilingGzipBytes": 6500
     },
     "protocol-line": {
-      "measuredGzipBytes": 4735,
-      "maxGzipBytes": 4971,
-      "ceilingGzipBytes": 5000
+      "measuredGzipBytes": 5993,
+      "maxGzipBytes": 6292,
+      "ceilingGzipBytes": 6500
     },
     "server-query": {
       "measuredGzipBytes": 13676,
