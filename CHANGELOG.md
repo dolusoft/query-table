@@ -8,6 +8,8 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+## [3.27.0] - 2026-12-31
+
 A filter line can say what to count, per what, in which order and how many.
 
 ### Added
@@ -573,7 +575,8 @@ The implementation moves to TanStack Table v9 and is split into three packages, 
 - Install: the three packages are GitHub Release tarballs; map `@dolusoft/query-protocol` and `@dolusoft/query-table-core` to their tarballs with `overrides` (from 3.0.1 they are on npm).
 - The full guide is [docs/guide/migration-v3.md](docs/guide/migration-v3.md).
 
-[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.26.0...HEAD
+[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.27.0...HEAD
+[3.27.0]: https://github.com/dolusoft/query-table/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/dolusoft/query-table/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/dolusoft/query-table/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/dolusoft/query-table/compare/v3.24.0...v3.24.1
