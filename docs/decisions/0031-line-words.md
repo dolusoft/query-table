@@ -1,6 +1,6 @@
 # 0031 Words of a list, and quoted column names in the filter line
 
-Status: Proposed (2026-12-31). Decided by Enes, who owns the query language: every place declares its own words and refuses the others with a reason, a declared word is reserved everywhere, and a column with that name is written `"title":x` ([frontendx#5652](https://github.com/dolusoft/frontendx/issues/5652#issuecomment-8249315711), D-11 and D-13). How the package carries it is proposed here. Applies to `grammar: 2` of [ADR 0030](0030-line-conditions.md), which is not released yet. For that grammar it replaces the name rules of [ADR 0026](0026-filter-line.md) and point 3 of [ADR 0028](0028-line-group-keys.md). No principle changes.
+Status: Accepted (2026-12-31) by Enes, who owns the query language. It carries out what was decided before: every place declares its own words and refuses the others with a reason, a declared word is reserved everywhere, and a column with that name is written `"title":x` ([frontendx#5652](https://github.com/dolusoft/frontendx/issues/5652#issuecomment-8249315711), D-11 and D-13). Applies to `grammar: 2` of [ADR 0030](0030-line-conditions.md), which is not released yet. For that grammar it replaces the name rules of [ADR 0026](0026-filter-line.md) and point 3 of [ADR 0028](0028-line-group-keys.md). No principle changes.
 
 ## Context
 
