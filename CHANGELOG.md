@@ -8,6 +8,10 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-31
+
+A list can read every term of its filter line as its own condition, and declare words of its own.
+
 ### Added
 
 - `grammar: 2` on a `LineList` gives every term of a filter line its own condition. `parseLine` returns them in `where` of `LineQuery`, and `formatLine` writes them back in their order: `port:>80 port:<443` is both bounds, and `app:a,b` is either value. On such a list a bare value is `Equal` on every column, a `bool`, `date` or `datetime` column takes a list and `!` (`active:true,false`, `day:!2026-01-01`), and a list that mixes positive and negative values is refused. New type: `LineCondition`. [Filter line guide](docs/guide/filter-line.md#one-condition-per-term) · [ADR 0030](docs/decisions/0030-line-conditions.md).
@@ -587,7 +591,8 @@ The implementation moves to TanStack Table v9 and is split into three packages, 
 - Install: the three packages are GitHub Release tarballs; map `@dolusoft/query-protocol` and `@dolusoft/query-table-core` to their tarballs with `overrides` (from 3.0.1 they are on npm).
 - The full guide is [docs/guide/migration-v3.md](docs/guide/migration-v3.md).
 
-[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.27.0...HEAD
+[Unreleased]: https://github.com/dolusoft/query-table/compare/v3.28.0...HEAD
+[3.28.0]: https://github.com/dolusoft/query-table/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/dolusoft/query-table/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/dolusoft/query-table/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/dolusoft/query-table/compare/v3.24.1...v3.25.0
