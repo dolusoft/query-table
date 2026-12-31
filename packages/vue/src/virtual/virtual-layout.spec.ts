@@ -506,6 +506,66 @@ describe('C-84 heights in a fake layout', () => {
   })
 })
 
+describe('C-85 a hidden table and a hidden page in a fake layout', () => {
+  /** A page that is not shown: it draws no frames. */
+  const hidePage = () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+  }
+  const wait = () => new Promise(resolve => setTimeout(resolve, 60))
+
+  it('keeps the window and the heights while the table is out of the layout', async () => {
+    geo.heights.set(100, 90)
+    await mountTable()
+    await scrollTo(3000)
+    // Once more, now that the tall row is measured.
+    await scrollTo(3000)
+    const before = drawn()
+    const spacers = spacerHeights()
+    expect(before).toContain(100)
+    geo.hidden = true
+    resizeAll()
+    window.dispatchEvent(new Event('resize'))
+    await frames()
+    expect(drawn()).toEqual(before)
+    expect(spacerHeights()).toEqual(spacers)
+    geo.hidden = false
+    resizeAll()
+    await frames()
+    expect(drawn()).toEqual(before)
+    expect(spacerHeights()).toEqual(spacers)
+  })
+
+  it('moves the window without a frame while the page is hidden', async () => {
+    await mountTable()
+    hidePage()
+    box().scrollTop = 9000
+    // Two scrolls before the update: one update serves both.
+    box().dispatchEvent(new Event('scroll'))
+    box().dispatchEvent(new Event('scroll'))
+    await wait()
+    expect(drawn()).toContain(300)
+  })
+
+  it('does an update that waited for a frame when the page is hidden', async () => {
+    await mountTable()
+    hidePage()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    box().scrollTop = 9000
+    box().dispatchEvent(new Event('scroll'))
+    await wait()
+    expect(drawn()).not.toContain(300)
+    // Shown still: the update keeps waiting for its frame.
+    document.dispatchEvent(new Event('visibilitychange'))
+    await wait()
+    expect(drawn()).not.toContain(300)
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await wait()
+    expect(drawn()).toContain(300)
+  })
+})
+
 describe('C-86 focus and aria in a fake layout', () => {
   it('keeps a focused row drawn outside the window until the focus leaves', async () => {
     await mountTable(
@@ -747,6 +807,34 @@ describe('C-87 print and scrollToIndex in a fake layout', () => {
       await frames(4)
     })()
     expect(drawn()[0]).toBeGreaterThan(150)
+  })
+})
+
+describe('C-119 keepAnchor in a fake layout', () => {
+  const topOf = (id: number) =>
+    [...document.querySelectorAll<HTMLElement>('tbody > tr[data-row-index]')]
+      .find(tr => tr.textContent?.includes(`Name ${id}`))
+      ?.getBoundingClientRect().top
+
+  it('keeps the first row in view in its place when rows come in above', async () => {
+    const rows = makeRows(500)
+    await mountTable({ rows, virtual: { keepAnchor: true } })
+    await scrollTo(3040)
+    const top = topOf(101)
+    expect(top).toBe(0)
+    await wrapper!.setProps({ rows: [...makeRows(200, 1000), ...rows] })
+    await frames(6)
+    expect(topOf(101)).toBe(top)
+    expect(trOf(300).textContent).toContain('Name 101')
+  })
+
+  it('follows the new rows at the top of the list', async () => {
+    const rows = makeRows(500)
+    await mountTable({ rows, virtual: { keepAnchor: true } })
+    await wrapper!.setProps({ rows: [...makeRows(200, 1000), ...rows] })
+    await frames(6)
+    expect(box().scrollTop).toBe(0)
+    expect(trOf(0).textContent).toContain('Name 1001')
   })
 })
 
