@@ -8,6 +8,16 @@ Each entry links the behavior rule it comes from (`C-nn` in [`contract/rules.md`
 
 ## [Unreleased]
 
+### Added
+
+- `grammar: 2` on a `LineList` gives every term of a filter line its own condition. `parseLine` returns them in `where` of `LineQuery`, and `formatLine` writes them back in their order: `port:>80 port:<443` is both bounds, and `app:a,b` is either value. On such a list a bare value is `Equal` on every column, a `bool`, `date` or `datetime` column takes a list and `!` (`active:true,false`, `day:!2026-01-01`), and a list that mixes positive and negative values is refused. New type: `LineCondition`. [Filter line guide](docs/guide/filter-line.md#one-condition-per-term) · [ADR 0030](docs/decisions/0030-line-conditions.md).
+- Conformance suite revision 6: the line cases `L40` to `L54` for this grammar.
+
+### Upgrade notes
+
+- A list without `grammar` reads and writes its lines as before, and its queries do not get `where`.
+- A list that sets `grammar: 2` gets an empty `filters`. Map `where` in the same change, or the rows come back unfiltered. Lines stored or shared as text that repeat a column, `app:a app:b`, then mean both and no longer either.
+
 ## [3.27.0] - 2026-12-31
 
 A filter line can say what to count, per what, in which order and how many.

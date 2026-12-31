@@ -1,5 +1,11 @@
 import type { FilterRule } from '../protocol/types'
-import { columnTerms, rulesForColumn } from './columns'
+import { textOf } from '../grammar/draft'
+import {
+  columnTerms,
+  findColumn,
+  rulesForColumn,
+  rulesOfCondition
+} from './columns'
 import { groupingTerms, readGrouping, type GroupingKey } from './grouping'
 import {
   markedValue,
@@ -10,6 +16,7 @@ import {
 } from './terms'
 import { formatTime, parseTime } from './time'
 import type {
+  LineCondition,
   LineKey,
   LineList,
   LineProblem,
@@ -27,6 +34,14 @@ export function parseLine(text: string, list: LineList): ParsedLine {
   const report = (term: LineTerm, reason: LineProblemReason) =>
     problems.push({ term, reason })
   const keys = new Set<string>(list.reservedKeys)
+  const readRules = list.grammar === 2 ? rulesOfCondition : rulesForColumn
+  const keep = (rules: FilterRule[]) => {
+    if (list.grammar === 2) {
+      ;(query.where ??= []).push({ rules })
+    } else {
+      query.filters.push(...rules)
+    }
+  }
   const { timeReader } = list
   let nowMs: number | undefined
   const grouping: Record<GroupingKey, LineTerm[]> = {
@@ -102,40 +117,39 @@ export function parseLine(text: string, list: LineList): ParsedLine {
       case 'no':
       case 'has': {
         const field = term.value.toLowerCase()
-        const column = list.columns.find(
-          candidate => candidate.field.toLowerCase() === field
-        )
+        const column = findColumn(list, field)
         if (!column) {
           report(term, 'unknown-key')
         } else if (column.filterable === false || keys.has(field)) {
           report(term, 'not-filterable')
         } else {
-          query.filters.push({
-            field: column.field,
-            condition: reserved === 'no' ? 'IsNull' : 'IsNotNull'
-          })
+          keep([
+            {
+              field: column.field,
+              condition: reserved === 'no' ? 'IsNull' : 'IsNotNull'
+            }
+          ])
         }
         break
       }
       default: {
-        const column = list.columns.find(
-          candidate => candidate.field.toLowerCase() === term.key
-        )
+        const column = findColumn(list, term.key)
         if (!column) {
           report(term, 'unknown-key')
         } else if (column.filterable === false) {
           report(term, 'not-filterable')
         } else {
-          const rules = rulesForColumn(column, markedValue(term))
+          const rules = readRules(column, markedValue(term))
           if (rules.length === 0) {
             report(term, 'bad-value')
+            break
           }
           for (const rule of rules) {
             if (typeof rule.value === 'string') {
               rule.value = unmark(rule.value)
             }
-            query.filters.push(rule)
           }
+          keep(rules)
         }
       }
     }
@@ -151,7 +165,36 @@ const sourceTerm = (names: readonly string[], negated: boolean): string => {
   return `source:${quoteLineValue(negated ? `!${text}` : text.replace(/^!/, markOf))}`
 }
 
-/** Write the declared keys, then columns in first-occurrence order, then the grouping. */
+const upperOf = (rule: FilterRule): string =>
+  'value2' in rule ? textOf(rule.value2) : ''
+
+const sameRule = (a: FilterRule, b: FilterRule): boolean =>
+  a.field.toLowerCase() === b.field.toLowerCase() &&
+  a.condition === b.condition &&
+  textOf(a.value) === textOf(b.value) &&
+  upperOf(a) === upperOf(b)
+
+/** The term of a condition, or none when no one term reads back as all of it. */
+function conditionTerm({ rules }: LineCondition, list: LineList): string[] {
+  const column = rules.length > 0 && findColumn(list, rules[0].field)
+  if (!column) {
+    return []
+  }
+  const terms = columnTerms(
+    { ...column, filterDefaultCondition: 'Equal' },
+    rules,
+    list.reservedKeys,
+    true
+  )
+  const { where = [] } = parseLine(terms.join(' '), list).query
+  return where.length === 1 &&
+    where[0].rules.length === rules.length &&
+    where[0].rules.every((rule, index) => sameRule(rule, rules[index]))
+    ? terms
+    : []
+}
+
+/** Write the declared keys, then the conditions, or the columns in first-occurrence order, then the grouping. */
 export function formatLine(query: LineQuery, list: LineList): string {
   const terms: string[] = []
   const keys = list.reservedKeys
@@ -171,8 +214,13 @@ export function formatLine(query: LineQuery, list: LineList): string {
   if (query.type && keys.includes('type')) {
     terms.push(`type:${quoteLineValue(query.type)}`)
   }
+  if (list.grammar === 2) {
+    for (const condition of query.where ?? []) {
+      terms.push(...conditionTerm(condition, list))
+    }
+  }
   const byField = new Map<string, FilterRule[]>()
-  for (const rule of query.filters) {
+  for (const rule of list.grammar === 2 ? [] : query.filters) {
     const field = rule.field.toLowerCase()
     const rules = byField.get(field)
     if (rules) {
@@ -182,9 +230,7 @@ export function formatLine(query: LineQuery, list: LineList): string {
     }
   }
   for (const [field, rules] of byField) {
-    const column = list.columns.find(
-      candidate => candidate.field.toLowerCase() === field
-    )
+    const column = findColumn(list, field)
     if (
       column &&
       column.filterable !== false &&

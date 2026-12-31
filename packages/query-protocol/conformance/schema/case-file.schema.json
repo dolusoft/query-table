@@ -738,6 +738,26 @@
                       "limit": {
                         "type": "integer",
                         "minimum": 1
+                      },
+                      "where": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "rules"
+                          ],
+                          "properties": {
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "../../query.schema.json#/$defs/FilterRule"
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
                       }
                     },
                     "additionalProperties": false
@@ -821,6 +841,9 @@
               "columns"
             ],
             "properties": {
+              "grammar": {
+                "const": 2
+              },
               "reservedKeys": {
                 "type": "array",
                 "items": {
