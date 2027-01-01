@@ -32,7 +32,13 @@ export const compose = (s: string): string => {
   let out = ''
   let from = 0
   for (let i = 0; i + 1 < s.length; i++) {
-    const to = composePairs.get(s.charCodeAt(i) * 0x10000 + s.charCodeAt(i + 1))
+    const mark = s.charCodeAt(i + 1)
+    // Every mark of the table is in U+0306-U+0327 (text.spec.ts checks it),
+    // so a unit outside that range ends no pair and skips the lookup.
+    if (mark < 0x306 || mark > 0x327) {
+      continue
+    }
+    const to = composePairs.get(s.charCodeAt(i) * 0x10000 + mark)
     if (to !== undefined) {
       out += s.slice(from, i) + String.fromCharCode(to)
       from = i + 2
@@ -55,13 +61,35 @@ const matchFoldUnit = (u: number): number => {
   return folded === 0x131 ? 0x69 : folded
 }
 
+// The units below this end (ASCII, Latin-1 and Latin Extended-A, so every
+// letter of tr-1) read their fold and their weight from a table, built once
+// from the definitions here; the other units go through the definitions.
+const tableEnd = 0x180
+
+const tabulate = /* @__NO_SIDE_EFFECTS__ */ (
+  definition: (u: number) => number
+): Uint32Array => {
+  const table = new Uint32Array(tableEnd)
+  for (let u = 0; u < tableEnd; u++) {
+    table[u] = definition(u)
+  }
+  return table
+}
+
+const sortFolds = tabulate(sortFoldUnit)
+const matchFolds = tabulate(matchFoldUnit)
+
 // One unit to one unit, so the length never changes.
-const mapUnits = (s: string, map: (u: number) => number): string => {
+const mapUnits = (
+  s: string,
+  table: Uint32Array,
+  map: (u: number) => number
+): string => {
   let out = ''
   let from = 0
   for (let i = 0; i < s.length; i++) {
     const u = s.charCodeAt(i)
-    const to = map(u)
+    const to = u < tableEnd ? table[u] : map(u)
     if (to !== u) {
       out += s.slice(from, i) + String.fromCharCode(to)
       from = i + 1
@@ -71,10 +99,12 @@ const mapUnits = (s: string, map: (u: number) => number): string => {
 }
 
 /** Sort folding S: Turkish uppercase to lowercase (I → ı, İ → i). */
-export const sortFoldText = (s: string): string => mapUnits(s, sortFoldUnit)
+export const sortFoldText = (s: string): string =>
+  mapUnits(s, sortFolds, sortFoldUnit)
 
 /** Match folding M: S, then ı → i, so I, ı, İ and i are one letter. */
-export const matchFoldText = (s: string): string => mapUnits(s, matchFoldUnit)
+export const matchFoldText = (s: string): string =>
+  mapUnits(s, matchFolds, matchFoldUnit)
 
 /** The text a match condition and the search compare: M(C(s)). */
 export const matchKey = (s: string): string => matchFoldText(compose(s))
@@ -93,7 +123,7 @@ const rank = /* @__PURE__ */ (() => {
  * capitals never reach here: folding has turned them into a-z (or ı), which
  * are letters of class 2.
  */
-const weight = (u: number): number => {
+const unitWeight = (u: number): number => {
   const letter = rank.get(u)
   if (letter !== undefined) {
     return (2 << 16) | letter
@@ -106,6 +136,11 @@ const weight = (u: number): number => {
   }
   return (3 << 16) | u
 }
+
+const weights = tabulate(unitWeight)
+
+const weight = (u: number): number =>
+  u < tableEnd ? weights[u] : unitWeight(u)
 
 /** Ordinal order of UTF-16 code units (String.CompareOrdinal). */
 export const compareOrdinal = (a: string, b: string): number =>
